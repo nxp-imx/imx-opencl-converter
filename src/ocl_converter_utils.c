@@ -1,0 +1,145 @@
+/**
+ *  Copyright 2023-2026 NXP
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+**/
+#include <stdbool.h>
+#include <stdint.h>
+#include "ocl_converter_utils.h"
+
+#define Align(ptr,align)    (((uint32_t)(ptr)+(align)-1)/(align)*(align))
+
+int GetPlaneCount(enum ocl_pixel_format format){
+    switch(format){
+        case OCL_FORMAT_RGBA8888:
+        case OCL_FORMAT_RGBX8888:
+        case OCL_FORMAT_RGB888:
+        case OCL_FORMAT_BGR888:
+        case OCL_FORMAT_BGRX8888:
+        case OCL_FORMAT_YUYV:
+            return 1;
+        case OCL_FORMAT_P010:
+        case OCL_FORMAT_I420:
+            return 3;
+        case OCL_FORMAT_NV12:
+        case OCL_FORMAT_NV12_TILED:
+        case OCL_FORMAT_NV15:
+        case OCL_FORMAT_NV15_TILED:
+        case OCL_FORMAT_NV16:
+            return 2;
+        default:
+            return 0;
+    }
+}
+int GetFormatBpp(enum ocl_pixel_format format, int plane){
+
+    if(plane >= GetPlaneCount(format))
+        return 0;
+
+    switch(format){
+        case OCL_FORMAT_RGBA8888:
+        case OCL_FORMAT_RGBX8888:
+        case OCL_FORMAT_BGRX8888:
+            return 32;
+        case OCL_FORMAT_RGB888:
+        case OCL_FORMAT_BGR888:
+            return 24;
+
+        case OCL_FORMAT_I420:
+            if(plane == 0)
+                return 8;
+            else
+                return 2;
+        case OCL_FORMAT_NV12:
+        case OCL_FORMAT_NV12_TILED:
+            if(plane == 0)
+                return 8;
+            else
+                return 4;
+        case OCL_FORMAT_NV15:
+        case OCL_FORMAT_NV15_TILED:
+            if(plane == 0)
+                return 10;
+            else
+                return 5;
+
+        case OCL_FORMAT_P010:
+            if(plane == 0)
+                return 16;
+            else
+                return 8;
+        case OCL_FORMAT_YUYV:
+            return 16;
+        case OCL_FORMAT_NV16:
+            return 8;
+        default:
+            return 0;
+    }
+}
+int GetPlaneSize(OCL_FORMAT * fmt, int plane){
+    int bpp;
+    int size = 0;
+    int bytesperline;
+
+    if(!fmt)
+        return 0;
+    
+    if(plane > GetPlaneCount(fmt->format)){
+        return 0;
+    }
+
+    bpp = GetFormatBpp(fmt->format, plane);
+
+    if(fmt->stride < fmt->right){
+        if(fmt->width < fmt->right)
+            fmt->stride = fmt->right;
+        else
+            fmt->stride = fmt->width;
+    }
+
+    if(fmt->sliceheight < fmt->bottom){
+        if(fmt->height < fmt->bottom)
+            fmt->sliceheight = fmt->bottom;
+        else
+            fmt->sliceheight = fmt->height;
+    }
+
+    size = fmt->stride * fmt->sliceheight* bpp / 8;
+
+    if(fmt->format == OCL_FORMAT_NV15_TILED || fmt->format == OCL_FORMAT_NV12_TILED){
+        int hs = 7;
+        int height;
+        int bit = (fmt->format == OCL_FORMAT_NV15_TILED)?10:8;
+        if(fmt->interlace > 0){
+            hs ++;
+        }
+
+        bytesperline = fmt->width * bit/8;
+        bytesperline = Align(bytesperline, 1 << 3);
+        bytesperline = Align(bytesperline, 256);
+        height = Align(fmt->height, 1 << hs);
+        fmt->stride = bytesperline;
+        fmt->sliceheight = height;
+        if (plane == 0){
+            size = bytesperline * height;
+        }else if (plane == 1){
+            size = (bytesperline * Align(height, 1 << (hs + 1))) >> 1;
+        }
+    }
+#ifdef OCL_VENDOR_VIV
+    size = Align(size, 64);
+#endif
+#ifdef OCL_VENDOR_ARM
+    if(plane == 0)
+        size = Align(size, 128);
+#endif
+
+    return size;
+}
+bool isRGBFormat(enum ocl_pixel_format format){
+    return (format >= OCL_FORMAT_RGBA8888 && format < OCL_FORMAT_P010) ? true : false;
+}
+bool isYUVFormat(enum ocl_pixel_format format){
+    return (format >= OCL_FORMAT_P010) ? true : false;
+}

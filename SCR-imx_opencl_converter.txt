@@ -1,0 +1,12 @@
+NXP Software Content Register
+
+--------------------------------------------
+
+Package:                   imx-opencl-convert.git
+Outgoing License:          BSD 3-clause "New" or "Revised" License
+License File:              COPYING
+Type of content:           Source code
+Description and comments:  i.MX opencl converter library
+Origin:                    NXP (BSD-3-Clause)
+
+--------------------------------------------
