@@ -349,7 +349,10 @@ static OCL_RESULT CreateProgram(ImxOcl* ocl, const char* binName, const char* sr
         mask = umask(0);
         fd = open(binName, file_flags, mode);
         if(fd > 0){
-            (void)write(fd, build_binary, build_binary_size);
+            ssize_t ret = write(fd, build_binary, build_binary_size);
+            if(ret < 0){
+                AMSG("write binary=%s failed write ret=%zd \n",binName, ret);
+            }
             close(fd);
         }else
             AMSG("fwrite binary=%s failed \n",binName);
