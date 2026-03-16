@@ -78,4 +78,14 @@ else
   install_data(sources: 'src/ocl_converter_arm.cl', rename : 'ocl_converter_ext.cl', install_dir : '/usr/share/')
 endif
 
-install_data(sources: 'ghdr/imx_opencl_converter.h', install_dir : '/usr/include/')
+
+pkgconf = import('pkgconfig')
+
+install_data(sources: 'ghdr/imx_opencl_converter.h', install_dir : get_option('includedir'))
+
+pkgconf.generate(
+  name: 'imx-opencl-converter',
+  description: 'NXP i.MX Opencl converter',
+  version: '1.0.0',
+  extra_cflags: ['-I${includedir}']
+)
