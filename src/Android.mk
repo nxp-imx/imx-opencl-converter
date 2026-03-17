@@ -14,7 +14,7 @@ LOCAL_SRC_FILES := ocl_converter.c \
 	ocl_allocator.c
 
 LOCAL_C_INCLUDES += \
-                    vendor/nxp/imx_opencl_converter/ghdr \
+                    vendor/nxp-opensource/imx_opencl_converter/ghdr \
 					vendor/nxp/fsl-proprietary/include
 
 LOCAL_SHARED_LIBRARIES := liblog \
@@ -64,7 +64,7 @@ LOCAL_SRC_FILES := ocl_converter_test.c
 
 LOCAL_VENDOR_MODULE := true
 LOCAL_C_INCLUDES += \
-                    vendor/nxp/imx_opencl_converter/ghdr \
+                    vendor/nxp-opensource/imx_opencl_converter/ghdr \
                     vendor/nxp/fsl-proprietary/include
 
 ifeq ($(BOARD_GPU_DRIVERS),mali)
