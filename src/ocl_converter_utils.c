@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include "ocl_converter_utils.h"
 
-#define Align(ptr,align)    (((uint32_t)(ptr)+(align)-1)/(align)*(align))
+#define Align(ptr,align)    (((int)(ptr)+(align)-1)/(align)*(align))
 
 int GetPlaneCount(enum ocl_pixel_format format){
     switch(format){
@@ -89,6 +89,12 @@ int GetPlaneSize(OCL_FORMAT * fmt, int plane){
         return 0;
     }
 
+    if(fmt->right > MAX_WIDTH || fmt->width > MAX_WIDTH)
+        return -1;
+
+    if(fmt->bottom > MAX_HEIGHT || fmt->height > MAX_HEIGHT)
+        return -1;
+
     bpp = GetFormatBpp(fmt->format, plane);
 
     if(fmt->stride < fmt->right){
@@ -127,6 +133,9 @@ int GetPlaneSize(OCL_FORMAT * fmt, int plane){
             size = (bytesperline * Align(height, 1 << (hs + 1))) >> 1;
         }
     }
+    if (size > MAX_BUFFER_SIZE)
+        return -1;
+
 #ifdef OCL_VENDOR_VIV
     size = Align(size, 64);
 #endif

@@ -44,10 +44,7 @@ int ocl_dmabuf_open (int cacheable)
         return -1;
     }
 
-    if (cacheable)
-        fd = open (device, O_RDWR);
-    else
-        fd = open (device, O_RDWR);
+    fd = open (device, O_RDWR);
 
     if (fd < 0) {
         AMSG ("ocl dmabuf allocator: could not open dmabufheaps driver\n");
@@ -63,7 +60,7 @@ OCL_MEM_BLOCK *ocl_dmabuf_alloc (int dev_fd, int size) {
     int ret;
 
     if(dev_fd < 0)
-        return 0;
+        return NULL;
 
     heap_data.len = size;
     heap_data.fd_flags = O_RDWR | O_CLOEXEC;
@@ -72,12 +69,15 @@ OCL_MEM_BLOCK *ocl_dmabuf_alloc (int dev_fd, int size) {
     ret = ioctl(dev_fd, DMA_HEAP_IOCTL_ALLOC, &heap_data);
     if(ret < 0) {
         AMSG ("ocl dmabuf allocator: Fail to alloc, size:%lld, ret: %d\n", (long long)heap_data.len, ret);
-        return 0;
+        return NULL;
     }
 
     mem_blk = (OCL_MEM_BLOCK *)calloc(1, sizeof(OCL_MEM_BLOCK));
+    if(mem_blk == NULL)
+        return NULL;
+
     mem_blk->fd = (int)heap_data.fd;
-    mem_blk->size = heap_data.len;
+    mem_blk->size = (int)heap_data.len;
     mem_blk->vaddr = 0;
     mem_blk->paddr = 0;
 
@@ -95,7 +95,7 @@ OCL_RESULT ocl_dmabuf_mmap (OCL_MEM_BLOCK *mem_blk)
         return OCL_FAIL;
     }
 
-    mem_blk->vaddr = mmap(0, mem_blk->size, PROT_READ | PROT_WRITE, MAP_SHARED, mem_blk->fd, 0);
+    mem_blk->vaddr = mmap(0, (size_t)mem_blk->size, PROT_READ | PROT_WRITE, MAP_SHARED, mem_blk->fd, 0);
     if (mem_blk->vaddr == MAP_FAILED) {
         AMSG ("ocl dmabuf allocator: could not mmap\n");
         return OCL_FAIL;
@@ -109,7 +109,7 @@ OCL_RESULT ocl_dmabuf_munmap (OCL_MEM_BLOCK *mem_blk)
         return OCL_BAD_PARAM;
     }
 
-    munmap(mem_blk->vaddr, mem_blk->size);
+    munmap(mem_blk->vaddr, (size_t)mem_blk->size);
     return OCL_SUCCESS;
 }
 

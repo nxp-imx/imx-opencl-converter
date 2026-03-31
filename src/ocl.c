@@ -77,7 +77,7 @@ static OCL_RESULT CreateCommandQueue(ImxOcl* ocl){
     cl_device_id *devices;
     cl_command_queue commandQueue = NULL;
     cl_context context;
-    size_t deviceBufferSize = -1;
+    size_t deviceBufferSize = 0;
     cl_command_queue_properties prop = 0;
 
     if(!ocl || ocl->context == NULL)
@@ -93,7 +93,7 @@ static OCL_RESULT CreateCommandQueue(ImxOcl* ocl){
         return OCL_INVALID_OPS;
     }
 
-    if(deviceBufferSize <= 0)
+    if(deviceBufferSize == 0)
     {
         AMSG("No devices available. \n");
         return OCL_INVALID_OPS;
@@ -141,14 +141,15 @@ static OCL_RESULT Read(ImxOcl* ocl, const char* file_name, const char* file2_nam
 
     FILE *file = NULL;
     FILE *file2 = NULL;
-    int size = 0;
-    int size2 = 0;
+    size_t size = 0;
+    size_t size2 = 0;
     int ret = 0;
+    size_t read_ret = 0;
     char* src = NULL;
     if(ocl == NULL || file_name == NULL || out == NULL || len == NULL)
         return OCL_BAD_PARAM;
     
-    pthread_mutex_lock(&ocl->mutex);
+    (void)pthread_mutex_lock(&ocl->mutex);
 
     do{
         file = fopen(file_name, "rb");
@@ -164,7 +165,7 @@ static OCL_RESULT Read(ImxOcl* ocl, const char* file_name, const char* file2_nam
             break;
 
         size = ftell(file);
-        if(size <= 0){
+        if(size == 0 || size > MAX_FILE_SIZE){
             ret = OCL_INVALID_OPS;
             break;
         }
@@ -186,7 +187,7 @@ static OCL_RESULT Read(ImxOcl* ocl, const char* file_name, const char* file2_nam
                 break;
 
             size2 = ftell(file2);
-            if(size2 <= 0){
+            if(size2 == 0 || size2 > MAX_FILE_SIZE){
                 ret = OCL_INVALID_OPS;
                 break;
             }
@@ -202,16 +203,16 @@ static OCL_RESULT Read(ImxOcl* ocl, const char* file_name, const char* file2_nam
             break;
         }
 
-        ret = fread(src, 1, size, file);
-        if(ret != size){
+        read_ret = fread(src, 1, size, file);
+        if(read_ret != size){
             ret = OCL_INVALID_OPS;
             break;
         }else
             ret = OCL_SUCCESS;
 
         if(file2){
-            ret = fread(src + size, 1, size2, file2);
-            if(ret != size2){
+            read_ret = fread(src + size, 1, size2, file2);
+            if(read_ret != size2){
                 ret = OCL_INVALID_OPS;
                 break;
             }else
@@ -223,10 +224,10 @@ static OCL_RESULT Read(ImxOcl* ocl, const char* file_name, const char* file2_nam
     }while(0);
 
     if(file)
-        fclose(file);
+        (void)fclose(file);
 
     if(file2)
-        fclose(file2);
+        (void)fclose(file2);
 
     if(ret){
         if(src)
@@ -238,7 +239,7 @@ static OCL_RESULT Read(ImxOcl* ocl, const char* file_name, const char* file2_nam
         *len = size;
     }
 
-    pthread_mutex_unlock(&ocl->mutex);
+    (void)pthread_mutex_unlock(&ocl->mutex);
     AMSG("Read file_name=%s ret=%d \n",file_name, ret);
     return ret;
 }
@@ -300,6 +301,9 @@ static OCL_RESULT CreateProgram(ImxOcl* ocl, const char* binName, const char* sr
             0, NULL, &log_size);
 
         AMSG("Load Failed error=%d log_size=%u \n  ", cl_ret, (uint)log_size);
+        if(log_size == 0 || log_size > MAX_FILE_SIZE){
+            return OCL_INVALID_OPS;
+        }
         char * build_log = (char* )malloc((log_size+1));
         if(build_log == NULL)
             return OCL_INVALID_OPS;
@@ -328,7 +332,7 @@ static OCL_RESULT CreateProgram(ImxOcl* ocl, const char* binName, const char* sr
                                   sizeof(size_t),
                                   &build_binary_size,
                                   NULL);
-        if(cl_ret != CL_SUCCESS)
+        if(cl_ret != CL_SUCCESS || build_binary_size == 0)
             return OCL_INVALID_OPS;
 
         build_binary = (char*)malloc(build_binary_size);
@@ -348,7 +352,7 @@ static OCL_RESULT CreateProgram(ImxOcl* ocl, const char* binName, const char* sr
 
         mask = umask(0);
         fd = open(binName, file_flags, mode);
-        if(fd > 0){
+        if(fd >= 0){
             ssize_t ret = write(fd, build_binary, build_binary_size);
             if(ret < 0){
                 AMSG("write binary=%s failed write ret=%zd \n",binName, ret);
@@ -397,6 +401,8 @@ OCL_RESULT CreateKernel(ImxOcl* ocl, const ImxOclKernel * table, int num){
     if(!kernel_ptr)
         return OCL_NO_MEMORY;
 
+    ocl->kernel = kernel_ptr;
+
     for(int i = 0; i < kernel_count; i++) {
         if(table[i].name != NULL) {
             cl_kernel kernel = 0;
@@ -412,7 +418,6 @@ OCL_RESULT CreateKernel(ImxOcl* ocl, const ImxOclKernel * table, int num){
     }
 
     ocl->kernel_num = kernel_count;
-    ocl->kernel = kernel_ptr;
     AMSG("CreateKernel success kernel_num=%d \n",kernel_count);
     return OCL_SUCCESS;
 }
@@ -447,6 +452,9 @@ static OCL_RESULT CreateMemObjects(ImxOcl* ocl, OCL_PORT port, OCL_BUFFER* buf){
     if(!ocl || !buf)
         return OCL_BAD_PARAM;
     
+    if (buf->plane_num > OCL_MAX_PLANE_NUM)
+        return OCL_BAD_PARAM;
+
     d_flags = GetMemFlags(port, buf->mem_type);
 
     if(port == OCL_PORT_TYPE_OUTPUT)
@@ -460,6 +468,9 @@ static OCL_RESULT CreateMemObjects(ImxOcl* ocl, OCL_PORT port, OCL_BUFFER* buf){
             one_fd = false;
             break;
         }
+        if(buf->planes[i].size > MAX_BUFFER_SIZE)
+            return OCL_BAD_PARAM;
+
         one_buffer_size += buf->planes[i].size;
     }
 
@@ -473,12 +484,12 @@ static OCL_RESULT CreateMemObjects(ImxOcl* ocl, OCL_PORT port, OCL_BUFFER* buf){
 
         if(d_flags & CL_MEM_USE_HOST_PTR){
             memObject = clCreateBuffer(ocl->context, d_flags,
-                buf->planes[i].size, (unsigned char *)buf->planes[i].vaddr, &error);
+                (size_t)buf->planes[i].size, (unsigned char *)buf->planes[i].vaddr, &error);
         }
 #ifdef OCL_VENDOR_VIV
         else if(d_flags & CL_MEM_USE_HOST_PHYSICAL_ADDR_VIV){
             memObject = clCreateBuffer(ocl->context, d_flags,
-                buf->planes[i].size, (unsigned char *)buf->planes[i].paddr, &error);
+                (size_t)buf->planes[i].size, (unsigned char *)buf->planes[i].paddr, &error);
         }
 #endif
 #ifdef OCL_VENDOR_ARM
@@ -608,7 +619,7 @@ static OCL_RESULT ReadMemObjects(ImxOcl *ocl, OCL_BUFFER* out_buf){
 
         if(ocl->memObject[OCL_PORT_TYPE_OUTPUT][i] != NULL){
             errNum |= clEnqueueReadBuffer(ocl->commandQueue, ocl->memObject[OCL_PORT_TYPE_OUTPUT][i],
-                        CL_TRUE, 0, len, buf, 0, NULL, NULL);
+                        CL_TRUE, 0, (size_t)len, buf, 0, NULL, NULL);
         }
     }
 
@@ -625,7 +636,16 @@ __attribute__ ((unused)) static OCL_RESULT CreateImageObjects(ImxOcl* ocl, OCL_P
     cl_int err = CL_SUCCESS;
     void* ptr = NULL;
 
-    if(!ocl)
+    if(!ocl || !buf)
+        return OCL_BAD_PARAM;
+
+    if(buf->plane_num > OCL_MAX_PLANE_NUM)
+        return OCL_BAD_PARAM;
+
+    if(width <= 0 || width > MAX_WIDTH)
+        return OCL_BAD_PARAM;
+
+    if(height <= 0 || height > MAX_HEIGHT)
         return OCL_BAD_PARAM;
 
     mem_flags = GetMemFlags(port, buf->mem_type);
@@ -681,8 +701,8 @@ __attribute__ ((unused)) static OCL_RESULT CreateImageObjects(ImxOcl* ocl, OCL_P
                         image_fmt.image_channel_order = CL_R;
                     } else {
                         image_fmt.image_channel_order = CL_RG;
-                        image_desc.image_width = width / 2;
-                        image_desc.image_height = height / 2;
+                        image_desc.image_width = (size_t)width / 2;
+                        image_desc.image_height = (size_t)height / 2;
                     }
                     break;
                 }
@@ -690,16 +710,16 @@ __attribute__ ((unused)) static OCL_RESULT CreateImageObjects(ImxOcl* ocl, OCL_P
                 {
                     if(port == OCL_PORT_TYPE_INPUT) {
                         image_fmt.image_channel_order = CL_RG;
-                        image_desc.image_width = width;
-                        image_desc.image_height = height;
+                        image_desc.image_width = (size_t)width;
+                        image_desc.image_height = (size_t)height;
                     } else if (port == OCL_PORT_TYPE_INPUT_DUP) {
                         image_fmt.image_channel_order = CL_RGBA;
-                        image_desc.image_width = width / 2;
-                        image_desc.image_height = height;
+                        image_desc.image_width = (size_t)width / 2;
+                        image_desc.image_height = (size_t)height;
                     } else {
                         image_fmt.image_channel_order = CL_RG;
-                        image_desc.image_width = width;
-                        image_desc.image_height = height;
+                        image_desc.image_width = (size_t)width;
+                        image_desc.image_height = (size_t)height;
                     }
                     break;
                 }
@@ -815,8 +835,14 @@ static OCL_RESULT ReadImageObjects(ImxOcl *ocl, OCL_BUFFER* out_buf, int width, 
     if(ocl->out_buf_type != OCL_MEM_TYPE_CPU)
         return OCL_SUCCESS;
 
+    if(width <= 0 || width > MAX_WIDTH)
+        return OCL_BAD_PARAM;
+
+    if(height <= 0 || height > MAX_HEIGHT)
+        return OCL_BAD_PARAM;
+
     size_t origin[3] = { 0, 0, 0 };
-    size_t region[3] = { width , height, 1 };
+    size_t region[3] = { (size_t)width, (size_t)height, 1 };
 
     for (int i=0; i<out_buf->plane_num; i++) {
         buf = (unsigned char *)out_buf->planes[i].vaddr;
@@ -922,7 +948,14 @@ __attribute__ ((unused)) static OCL_RESULT QueryImageFormats(ImxOcl* ocl){
     cl_int ret = 0;
     cl_uint numFormats = 0;
     clGetSupportedImageFormats (ocl->context, CL_MEM_READ_WRITE, CL_MEM_OBJECT_IMAGE2D, 0, NULL, &numFormats);
+
+    if(numFormats == 0)
+        return OCL_INVALID_OPS;
+
     cl_image_format * supported_formats = (cl_image_format *) malloc(sizeof(cl_image_format) * numFormats);
+    if(supported_formats == NULL)
+        return OCL_NO_MEMORY;
+
     clGetSupportedImageFormats (ocl->context, CL_MEM_READ_WRITE, CL_MEM_OBJECT_IMAGE2D, numFormats, supported_formats, NULL);
 
     for(cl_uint i = 0; i < numFormats; i++)

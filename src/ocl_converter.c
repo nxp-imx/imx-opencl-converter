@@ -571,13 +571,14 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
             width = out->dst_info.width;
             height = out->dst_info.height;
         }
+        __attribute__((fallthrough));
         case NV12_TO_RGB_SCALE_INDEX:
         case I420_TO_RGB_SCALE_INDEX:
         case YUYV_TO_RGB_SCALE_INDEX:
         {
             out->ext[0] = GetKernelColorAndRangeParam(in_fmt);
         }
-        //fallthrough
+        __attribute__((fallthrough));
         case BGR_TO_RGB_SCALE_INDEX:
         case RGBA_TO_RGB_SCALE_INDEX:{
             out->width = width;
@@ -626,6 +627,7 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
         case YUYV_TO_RGB_SCALE_WARP_INDEX: {
             out->warp_info.format = GetKernelColorAndRangeParam(in_fmt);
         }
+        __attribute__((fallthrough));
         case RGB_SCALE_WARP_INDEX: {
             out->src_width = in_fmt->width;
             out->src_height = in_fmt->height;
@@ -649,7 +651,7 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
 }
 
 
-#define Align(ptr,align)    (((uint32_t)(ptr)+(align)-1)/(align)*(align))
+#define Align(ptr,align)    (((int)(ptr)+(align)-1)/(align)*(align))
 
 static OCL_RESULT CheckFormat(OCL_FORMAT * fmt){
     if(!fmt)
@@ -1117,7 +1119,7 @@ OCL_RESULT OCL_CheckConversion (OCL_OPCODE_TYPE opcode, OCL_FORMAT *src_fmt, OCL
     int i, src_w, src_h, dst_w, dst_h;
     OCL_PIXEL_FORMAT_GROUP *p_map = 0;
     int map_num = 0;
-    int map_flag = OCL_MAP_NULL;
+    unsigned int map_flag = OCL_MAP_NULL;
     OCL_RESULT ret = OCL_SUCCESS;
 
     if (!src_fmt || !dst_fmt) {
