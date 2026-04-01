@@ -95,6 +95,9 @@ int GetPlaneSize(OCL_FORMAT * fmt, int plane){
     if(fmt->bottom > MAX_HEIGHT || fmt->height > MAX_HEIGHT)
         return -1;
 
+    if(fmt->width < 0 || fmt->height < 0)
+        return -1;
+
     bpp = GetFormatBpp(fmt->format, plane);
 
     if(fmt->stride < fmt->right){
@@ -130,7 +133,10 @@ int GetPlaneSize(OCL_FORMAT * fmt, int plane){
         if (plane == 0){
             size = bytesperline * height;
         }else if (plane == 1){
-            size = (bytesperline * Align(height, 1 << (hs + 1))) >> 1;
+            int aligned_height = Align(height, 1 << (hs + 1));
+            if (bytesperline * aligned_height > MAX_BUFFER_SIZE * 2)
+                return -1;
+            size = (bytesperline * aligned_height) >> 1;
         }
     }
     if (size > MAX_BUFFER_SIZE)

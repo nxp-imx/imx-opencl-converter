@@ -41,6 +41,7 @@ bool isYUVFormat(OCL_PIXEL_FORMAT format);
 #define MAX_BUFFER_SIZE (100 * 1024 * 1024)
 #define MAX_WIDTH (16 * 1024)
 #define MAX_HEIGHT (16 * 1024)
+#define MAX_KERNEL_NUM (1024)
 
 #ifdef __cplusplus
 }

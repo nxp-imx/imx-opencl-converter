@@ -144,6 +144,7 @@ static OCL_RESULT Read(ImxOcl* ocl, const char* file_name, const char* file2_nam
     size_t size = 0;
     size_t size2 = 0;
     int ret = 0;
+    long tell_ret = 0;
     size_t read_ret = 0;
     char* src = NULL;
     if(ocl == NULL || file_name == NULL || out == NULL || len == NULL)
@@ -164,11 +165,12 @@ static OCL_RESULT Read(ImxOcl* ocl, const char* file_name, const char* file2_nam
         if(ret)
             break;
 
-        size = ftell(file);
-        if(size == 0 || size > MAX_FILE_SIZE){
+        tell_ret = ftell(file);
+        if(tell_ret < 0 || tell_ret > MAX_FILE_SIZE){
             ret = OCL_INVALID_OPS;
             break;
         }
+        size = (size_t)tell_ret;
 
         ret = fseek(file, 0, SEEK_SET);
         if(ret)
@@ -186,11 +188,13 @@ static OCL_RESULT Read(ImxOcl* ocl, const char* file_name, const char* file2_nam
             if(ret)
                 break;
 
-            size2 = ftell(file2);
-            if(size2 == 0 || size2 > MAX_FILE_SIZE){
+            tell_ret = ftell(file2);
+            if(tell_ret < 0 || tell_ret > MAX_FILE_SIZE){
                 ret = OCL_INVALID_OPS;
                 break;
             }
+            size2 = (size_t)tell_ret;
+
             ret = fseek(file2, 0, SEEK_SET);
             if(ret)
                 break;
@@ -397,11 +401,15 @@ OCL_RESULT CreateKernel(ImxOcl* ocl, const ImxOclKernel * table, int num){
     if(!ocl)
         return OCL_BAD_PARAM;
     
-    kernel_ptr = (cl_kernel *)malloc(kernel_count * sizeof(cl_kernel));
+    if(kernel_count <= 0 || kernel_count > MAX_KERNEL_NUM)
+        return OCL_BAD_PARAM;
+
+    kernel_ptr = (cl_kernel *)calloc(1, kernel_count * sizeof(cl_kernel));
     if(!kernel_ptr)
         return OCL_NO_MEMORY;
 
     ocl->kernel = kernel_ptr;
+    ocl->kernel_num = kernel_count;
 
     for(int i = 0; i < kernel_count; i++) {
         if(table[i].name != NULL) {
@@ -417,7 +425,6 @@ OCL_RESULT CreateKernel(ImxOcl* ocl, const ImxOclKernel * table, int num){
         }
     }
 
-    ocl->kernel_num = kernel_count;
     AMSG("CreateKernel success kernel_num=%d \n",kernel_count);
     return OCL_SUCCESS;
 }
@@ -451,7 +458,10 @@ static OCL_RESULT CreateMemObjects(ImxOcl* ocl, OCL_PORT port, OCL_BUFFER* buf){
 
     if(!ocl || !buf)
         return OCL_BAD_PARAM;
-    
+
+    if (port < 0 || port >= OCL_PORT_TYPE_TOTAL)
+        return OCL_BAD_PARAM;
+
     if (buf->plane_num > OCL_MAX_PLANE_NUM)
         return OCL_BAD_PARAM;
 
@@ -617,6 +627,12 @@ static OCL_RESULT ReadMemObjects(ImxOcl *ocl, OCL_BUFFER* out_buf){
         len = out_buf->planes[i].size;
         AMSG("ReadMemObjects ptr=%p,size=%d \n",buf, len);
 
+        if(buf == NULL || len == 0)
+            continue;
+
+        if(len < 0 || len > MAX_BUFFER_SIZE)
+            return OCL_BAD_PARAM;
+
         if(ocl->memObject[OCL_PORT_TYPE_OUTPUT][i] != NULL){
             errNum |= clEnqueueReadBuffer(ocl->commandQueue, ocl->memObject[OCL_PORT_TYPE_OUTPUT][i],
                         CL_TRUE, 0, (size_t)len, buf, 0, NULL, NULL);
@@ -637,6 +653,9 @@ __attribute__ ((unused)) static OCL_RESULT CreateImageObjects(ImxOcl* ocl, OCL_P
     void* ptr = NULL;
 
     if(!ocl || !buf)
+        return OCL_BAD_PARAM;
+
+    if(port < 0 || port >= OCL_PORT_TYPE_TOTAL)
         return OCL_BAD_PARAM;
 
     if(buf->plane_num > OCL_MAX_PLANE_NUM)

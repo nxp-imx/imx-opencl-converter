@@ -59,10 +59,11 @@ OCL_MEM_BLOCK *ocl_dmabuf_alloc (int dev_fd, int size) {
     OCL_MEM_BLOCK *mem_blk = 0;
     int ret;
 
-    if(dev_fd < 0)
+    if(dev_fd < 0 || size <= 0 || size > MAX_BUFFER_SIZE) {
         return NULL;
+    }
 
-    heap_data.len = size;
+    heap_data.len = (unsigned long long)size;
     heap_data.fd_flags = O_RDWR | O_CLOEXEC;
     heap_data.heap_flags = 0;
     heap_data.fd = 0;
@@ -92,6 +93,11 @@ OCL_RESULT ocl_dmabuf_mmap (OCL_MEM_BLOCK *mem_blk)
 
     if (mem_blk->fd < 0) {
         AMSG ("ocl dmabuf allocator:: invalid fd\n");
+        return OCL_FAIL;
+    }
+
+    if (mem_blk->size < 0) {
+        AMSG ("ocl dmabuf allocator:: invalid size\n");
         return OCL_FAIL;
     }
 

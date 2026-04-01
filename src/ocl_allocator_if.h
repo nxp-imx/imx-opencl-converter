@@ -40,6 +40,8 @@ typedef struct {
     OCL_RESULT (*free)(OCL_MEM_BLOCK *);
 } ocl_allocator_if;
 
+
+#define MAX_BUFFER_SIZE (100 * 1024 * 1024)
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */
