@@ -17,7 +17,7 @@
 
 #define SEPARATOR " "
 
-#define BASELINE_SHORT_NAME "OpenCL_Process 0.12.0"
+#define BASELINE_SHORT_NAME "OpenCL_Process 0.12.1"
 
 #if defined(__WINCE)
 #define OS_NAME "_WINCE"
@@ -400,10 +400,13 @@ static OCL_RESULT ConfigureBufInfo(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, Im
     out->src_info.top = in_fmt->top;
     out->src_info.bottom = in_fmt->bottom;
 
-    if(in_fmt->width > in_fmt->right){
-        out->src_info.stride = in_fmt->width;
-    }else{
-        out->src_info.stride = in_fmt->right;
+    out->src_info.stride = in_fmt->stride;
+    if (out->src_info.stride == 0) {
+        if(in_fmt->width > in_fmt->right){
+            out->src_info.stride = in_fmt->width;
+        }else{
+            out->src_info.stride = in_fmt->right;
+        }
     }
 
     if(in_fmt->right > in_fmt->left){
@@ -426,10 +429,13 @@ static OCL_RESULT ConfigureBufInfo(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, Im
     out->dst_info.top = out_fmt->top;
     out->dst_info.bottom = out_fmt->bottom;
 
-    if(out_fmt->width > out_fmt->right){
-        out->dst_info.stride = out_fmt->width;
-    }else{
-        out->dst_info.stride = out_fmt->right;
+    out->dst_info.stride = out_fmt->stride;
+    if (out->dst_info.stride == 0) {
+        if(out_fmt->width > out_fmt->right){
+            out->dst_info.stride = out_fmt->width;
+        }else{
+            out->dst_info.stride = out_fmt->right;
+        }
     }
 
     if(out_fmt->right > out_fmt->left)
@@ -642,7 +648,7 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
             return OCL_BAD_PARAM;
     }
     AMSG("PrepareKernelParam kernel_index=%d w=%d,h=%d,src_stride=%d,tar_stride=%d,ext=%d,%d\n",
-        out->kernel_index,out->width, out->height, out->src_stride, out->dst_stride, out->ext[0], out->ext[1]);
+        out->kernel_index,out->width, out->height, out->src_info.stride, out->dst_info.stride, out->ext[0], out->ext[1]);
 
     if(!out->width || !out->height)
         return OCL_BAD_PARAM;
