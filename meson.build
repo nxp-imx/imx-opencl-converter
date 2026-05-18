@@ -1,5 +1,5 @@
 project('imx-opencl-converter', 'c',
-  version : '0.12',
+  version : '0.13',
   meson_version : '>= 0.48',
 )
 
