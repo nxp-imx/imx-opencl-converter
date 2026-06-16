@@ -6,7 +6,7 @@
 **/
 
 //#define LOG_NDEBUG 0
-// #define DEBUG
+//#define DEBUG
 #define LOG_TAG "ocl_convert"
 
 #include <stdlib.h>
@@ -56,33 +56,9 @@ static const char *g_src_name = "/usr/share/ocl_converter.cl";
 static const char *g_src_name_ext = "/usr/share/ocl_converter_ext.cl";
 #endif
 
+static const char* g_one_kernel_name = "MAIN";
 static const ImxOclKernel kernel_table[] = {
-    { NV12TILE_TO_NV12_INDEX, "NV12TILE_TO_NV12" },
-    { NV15TILE_TO_NV12_INDEX, "NV15TILE_TO_NV12" },
-    { RGBA_TO_NV12_INDEX, "RGBA_TO_NV12" },
-    { I420_TO_NV12_INDEX, "I420_TO_NV12" },
-    { YUYV_TO_NV12_INDEX, "YUYV_TO_NV12" },
-    { BGR_TO_NV12_INDEX, "BGR_TO_NV12" },
-    { NV12_TO_RGB_INDEX, "NV12_TO_RGB" },
-    { YUYV_TO_RGB_INDEX, "YUYV_TO_RGB" },
-    { I420_TO_RGB_INDEX, "I420_TO_RGB" },
-    { RGBA_TO_RGB_INDEX, "RGBA_TO_RGB" },
-    { BGR_TO_RGB_INDEX, "BGR_TO_RGB" },
-    { NV12_TO_NV12_INDEX, "NV12_TO_NV12" },
-    { YUYV_COPY_INDEX, "YUYV_COPY" },
-    { NV16_COPY_INDEX, "NV16_COPY" },
-    { NV16_TO_NV12_INDEX, "NV16_TO_NV12" },
-    { NV12_TO_RGB_SCALE_INDEX, "NV12_TO_RGB_SCALE" },
-    { RGBA_TO_RGB_SCALE_INDEX, "RGBA_TO_RGB_SCALE" },
-    { BGR_TO_RGB_SCALE_INDEX, "BGR_TO_RGB_SCALE"},
-    { I420_TO_RGB_SCALE_INDEX, "I420_TO_RGB_SCALE" },
-    { YUYV_TO_RGB_SCALE_INDEX, "YUYV_TO_RGB_SCALE" },
-    { YUYV_TO_YUYV_SCALE_INDEX, "YUYV_TO_YUYV_SCALE" },
-    { YUYV_TO_YUYV_SCALE2_INDEX, "YUYV_TO_YUYV_SCALE2" },
-    { NV12_TO_NV12_SCALE_INDEX, "NV12_TO_NV12_SCALE" },
-    { NV16_TO_NV16_SCALE_INDEX, "NV16_TO_NV16_SCALE" },
-    { YUYV_TO_NV12_SCALE_INDEX, "YUYV_TO_NV12_SCALE" },
-    { NV16_TO_NV12_SCALE_INDEX, "NV16_TO_NV12_SCALE" },
+    { TEST_INDEX, "TEST" },
 #ifdef OCL_VENDOR_ARM
     { RGB_WARP_INDEX, "RGB_ABSOLUTE_32BPP_WARP_8_PIXEL" },
     { NV12_TO_NV12_WARP_INDEX, "NV12_ABSOLUTE_32BPP_WARP_8_PIXEL" },
@@ -151,30 +127,56 @@ matrix stores in .cl file
 
 static const OCL_PIXEL_FORMAT g_opencl_input_format[]={
     OCL_FORMAT_RGBA8888,
-    OCL_FORMAT_RGBX8888,   
-    OCL_FORMAT_NV12,
-    OCL_FORMAT_NV12_TILED,
-    OCL_FORMAT_NV15_TILED,
-    OCL_FORMAT_YUYV,
-    OCL_FORMAT_I420,
-    OCL_FORMAT_NV16,
-    OCL_FORMAT_BGR888,
-#ifdef OCL_VENDOR_ARM
+    OCL_FORMAT_RGBX8888,
+    OCL_FORMAT_BGRA8888,
     OCL_FORMAT_BGRX8888,
+    OCL_FORMAT_GBRX8888,
+    OCL_FORMAT_XRGB8888,
+    OCL_FORMAT_XBGR8888,
+    OCL_FORMAT_ABGR8888,
     OCL_FORMAT_RGB888,
-#endif
+    OCL_FORMAT_BGR888,
+    OCL_FORMAT_GBR888,
+    OCL_FORMAT_SBGGR10,
+    OCL_FORMAT_I420,//plane 3
+    OCL_FORMAT_YV12,//plane 3
+    OCL_FORMAT_NV12,//plane 2
+    OCL_FORMAT_NV12_TILED,//plane 2
+    OCL_FORMAT_NV21,//plane 2
+    OCL_FORMAT_NV15,//plane 2
+    OCL_FORMAT_NV15_TILED,//plane 2
+    OCL_FORMAT_I422,//plane 3
+    OCL_FORMAT_I444,//plane 3
+    OCL_FORMAT_YUYV,//plane 1
+    OCL_FORMAT_UYVY,//plane 1
+    OCL_FORMAT_VYUY,//plane 1
+    OCL_FORMAT_NV16,//plane 2
+    OCL_FORMAT_NV61,//plane 2
+    OCL_FORMAT_P010,//plane 2
 };
 static const OCL_PIXEL_FORMAT g_opencl_output_format[]={
-    OCL_FORMAT_NV12,
-    OCL_FORMAT_RGB888,
-    OCL_FORMAT_YUYV,
-    OCL_FORMAT_NV16,
-#ifdef OCL_VENDOR_ARM
-    OCL_FORMAT_BGRX8888,
     OCL_FORMAT_RGBA8888,
     OCL_FORMAT_RGBX8888,
+    OCL_FORMAT_BGRA8888,
+    OCL_FORMAT_BGRX8888,
+    OCL_FORMAT_GBRX8888,
+    OCL_FORMAT_XRGB8888,
+    OCL_FORMAT_XBGR8888,
+    OCL_FORMAT_ABGR8888,
+    OCL_FORMAT_RGB888,
     OCL_FORMAT_BGR888,
-#endif
+    OCL_FORMAT_GBR888,
+    OCL_FORMAT_I420,//plane 3
+    OCL_FORMAT_YV12,//plane 3
+    OCL_FORMAT_NV12,//plane 2
+    OCL_FORMAT_NV21,//plane 2
+    OCL_FORMAT_I422,//plane 3
+    OCL_FORMAT_I444,//plane 3
+    OCL_FORMAT_YUYV,//plane 1
+    OCL_FORMAT_UYVY,//plane 1
+    OCL_FORMAT_VYUY,//plane 1
+    OCL_FORMAT_NV16,//plane 2
+    OCL_FORMAT_NV61,//plane 2
 };
 
 #ifdef OCL_VENDOR_ARM
@@ -198,21 +200,21 @@ static const OCL_PIXEL_FORMAT_GROUP g_opencl_dewarp_map[]={
 static const OCL_PIXEL_FORMAT_GROUP g_opencl_converter_map[]={
     {OCL_FORMAT_RGBA8888,   OCL_FORMAT_NV12, OCL_MAP_CSC},
     {OCL_FORMAT_RGBX8888,   OCL_FORMAT_NV12, OCL_MAP_CSC},
-    {OCL_FORMAT_NV12,       OCL_FORMAT_NV12, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE},
+    {OCL_FORMAT_NV12,       OCL_FORMAT_NV12, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
     {OCL_FORMAT_NV12_TILED, OCL_FORMAT_NV12, OCL_MAP_CSC},
     {OCL_FORMAT_NV15_TILED, OCL_FORMAT_NV12, OCL_MAP_CSC},
-    {OCL_FORMAT_RGBA8888,   OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE},
-    {OCL_FORMAT_RGBX8888,   OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE},
-    {OCL_FORMAT_NV12,       OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE},
-    {OCL_FORMAT_YUYV,       OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE},
-    {OCL_FORMAT_I420,       OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE},
+    {OCL_FORMAT_RGBA8888,   OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
+    {OCL_FORMAT_RGBX8888,   OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
+    {OCL_FORMAT_NV12,       OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
+    {OCL_FORMAT_YUYV,       OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
+    {OCL_FORMAT_I420,       OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
     {OCL_FORMAT_I420,       OCL_FORMAT_NV12, OCL_MAP_CSC},
-    {OCL_FORMAT_YUYV,       OCL_FORMAT_NV12, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE},
+    {OCL_FORMAT_YUYV,       OCL_FORMAT_NV12, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
     {OCL_FORMAT_BGR888,     OCL_FORMAT_NV12, OCL_MAP_CSC},
     {OCL_FORMAT_BGR888,     OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE},
-    {OCL_FORMAT_YUYV,       OCL_FORMAT_YUYV, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE},
+    {OCL_FORMAT_YUYV,       OCL_FORMAT_YUYV, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
     {OCL_FORMAT_NV16,       OCL_FORMAT_NV16, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE},
-    {OCL_FORMAT_NV16,       OCL_FORMAT_NV12, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE}
+    {OCL_FORMAT_NV16,       OCL_FORMAT_NV12, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE}
 };
 
 static bool isFormatSupported(bool input, OCL_PIXEL_FORMAT format){
@@ -237,6 +239,7 @@ static bool isFormatSupported(bool input, OCL_PIXEL_FORMAT format){
 static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
 
     int out_index = -1;
+    int out_index2 = -1;
     if(!in_fmt || !out_fmt)
         return out_index;
 
@@ -247,113 +250,86 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
 
     switch(in_fmt->format){
         case OCL_FORMAT_RGBA8888:
-        case OCL_FORMAT_RGBX8888:{
+        case OCL_FORMAT_RGBX8888:
+        {
             if(out_fmt->format == OCL_FORMAT_NV12 && out_fmt->colorspace <= OCL_COLORSPACE_BT709)
                 out_index = RGBA_TO_NV12_INDEX;
             else if(out_fmt->format == OCL_FORMAT_RGB888) {
                 out_index = RGBA_TO_RGB_INDEX;
-                //for downscale
-                if(src_w > tar_w || src_h > tar_h)
-                    out_index = RGBA_TO_RGB_SCALE_INDEX;
             }
             break;
         }
-        case OCL_FORMAT_NV12:{
+        case OCL_FORMAT_NV12:
+        {
             if(out_fmt->format == OCL_FORMAT_NV12){
                 //if(in_fmt->range != out_fmt->range || in_fmt->interlace > 0)
-                    out_index = NV12_TO_NV12_INDEX;
-
-                if(src_w > tar_w || src_h > tar_h)
-                    out_index = NV12_TO_NV12_SCALE_INDEX;
-
+                out_index = NV12_TO_NV12_INDEX;
             }else if(out_fmt->format == OCL_FORMAT_RGB888){
                 if(in_fmt->colorspace <= OCL_COLORSPACE_BT709)
                     out_index = NV12_TO_RGB_INDEX;
-
-                //for downscale
-                if(src_w > tar_w || src_h > tar_h)
-                    out_index = NV12_TO_RGB_SCALE_INDEX;
             }
             break;
         }
-        case OCL_FORMAT_NV12_TILED:{
+        case OCL_FORMAT_NV12_TILED:
+        {
             if(out_fmt->format == OCL_FORMAT_NV12)
                 out_index = NV12TILE_TO_NV12_INDEX;
             break;
         }
-        case OCL_FORMAT_NV15_TILED:{
+        case OCL_FORMAT_NV15_TILED:
+        {
             if(out_fmt->format == OCL_FORMAT_NV12)
                 out_index = NV15TILE_TO_NV12_INDEX;
             break;
         }
-        case OCL_FORMAT_YUYV:{
+        case OCL_FORMAT_YUYV:
+        {
             if(out_fmt->format == OCL_FORMAT_RGB888){
                 if(in_fmt->colorspace <= OCL_COLORSPACE_BT709)
                     out_index = YUYV_TO_RGB_INDEX;
-
-                if(src_w > tar_w || src_h > tar_h)
-                    out_index = YUYV_TO_RGB_SCALE_INDEX;
             }else if(out_fmt->format == OCL_FORMAT_NV12){
-                /* Downscale is not supported */
                 out_index = YUYV_TO_NV12_INDEX;
-
-                if(src_w > tar_w || src_h > tar_h) {
-                    out_index = YUYV_TO_NV12_SCALE_INDEX;
-                }
-
             }else if(out_fmt->format == OCL_FORMAT_YUYV){
                 out_index = YUYV_COPY_INDEX;
-
-                if(src_w > tar_w || src_h > tar_h)
-                    out_index = YUYV_TO_YUYV_SCALE_INDEX;
-
-                if(tar_w * 2 == src_w && tar_h * 2 == src_h)
-                    out_index = YUYV_TO_YUYV_SCALE2_INDEX;
             }
             break;
         }
-        case OCL_FORMAT_I420:{
+        case OCL_FORMAT_I420:
+        {
             if(out_fmt->format == OCL_FORMAT_NV12){
-                /* Downscale is not supported */
-                if(src_w != tar_w || src_h != tar_h) {
-                    break;
-                }
                 if(in_fmt->colorspace <= OCL_COLORSPACE_BT709)
                     out_index = I420_TO_NV12_INDEX;
-                else
-                    AMSG("The input format colorspace is not supported\n");
+
             }else if(out_fmt->format == OCL_FORMAT_RGB888){
                 if(in_fmt->colorspace <= OCL_COLORSPACE_BT709)
-                     out_index = I420_TO_RGB_INDEX;
-                else
-                    AMSG("The input format colorspace is not supported\n");
-
-                if(src_w > tar_w || src_h > tar_h)
-                    out_index = I420_TO_RGB_SCALE_INDEX;
+                    out_index = I420_TO_RGB_INDEX;
             }
             break;
         }
-        case OCL_FORMAT_NV16:{
+        case OCL_FORMAT_NV16:
+        {
             if(out_fmt->format == OCL_FORMAT_NV16){
                 out_index = NV16_COPY_INDEX;
-                if(src_w > tar_w || src_h > tar_h)
-                    out_index = NV16_TO_NV16_SCALE_INDEX;
             }else if(out_fmt->format == OCL_FORMAT_NV12){
                 out_index = NV16_TO_NV12_INDEX;
-
-                if(src_w > tar_w || src_h > tar_h)
-                    out_index = NV16_TO_NV12_SCALE_INDEX;
             }
             break;
         }
-        case OCL_FORMAT_BGR888:{
+        case OCL_FORMAT_BGR888:
+        {
             if(out_fmt->format == OCL_FORMAT_NV12 && out_fmt->colorspace <= OCL_COLORSPACE_BT709)
                 out_index = BGR_TO_NV12_INDEX;
             else if(out_fmt->format == OCL_FORMAT_RGB888) {
                 out_index = BGR_TO_RGB_INDEX;
-                //for downscale
-                if(src_w > tar_w || src_h > tar_h)
-                    out_index = BGR_TO_RGB_SCALE_INDEX;
+            }
+            break;
+        }
+        case OCL_FORMAT_SBGGR10:
+        {
+            if(out_fmt->format == OCL_FORMAT_RGB888){
+                out_index = SBGGR10_TO_RGB_INDEX;
+            }else if(out_fmt->format == OCL_FORMAT_NV12){
+                out_index = SBGGR10_TO_NV12_INDEX;
             }
             break;
         }
@@ -361,7 +337,36 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
             break;
     }
 
-    return out_index; 
+    AMSG("GetKernelIndex 1 index=%d\n", out_index);
+    if(out_index == NV12TILE_TO_NV12_INDEX || out_index == NV15TILE_TO_NV12_INDEX)
+        return out_index;
+
+    //default scale index
+    if(isYUVFormat(in_fmt->format)){
+        if(isYUVFormat(out_fmt->format))
+            out_index2 = YUV_TO_YUV_SCALE_INDEX;
+        else
+            out_index2 = YUV_TO_RGB_SCALE_INDEX;
+    }else if(isRGBFormat(in_fmt->format)){
+        if(isYUVFormat(out_fmt->format))
+            out_index2 = RGB_TO_YUV_SCALE_INDEX;
+        else
+            out_index2 = RGB_TO_RGB_SCALE_INDEX;
+    }
+
+    if(src_w != tar_w || src_h != tar_h || in_fmt->rotate > 0){
+        out_index = out_index2;
+
+        if(in_fmt->format == OCL_FORMAT_YUYV && out_fmt->format == OCL_FORMAT_YUYV &&
+            tar_w * 2 == src_w && tar_h * 2 == src_h)
+            out_index = YUYV_TO_YUYV_SCALE2_INDEX;
+    }
+
+    if (out_index == -1 && out_index2 > 0)
+        out_index = out_index2;
+
+    AMSG("GetKernelIndex end index=%d\n", out_index);
+    return out_index;
 }
 static int GetKernelColorAndRangeParam(OCL_FORMAT * fmt){
 
@@ -462,10 +467,13 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
     if(!in_fmt || !out_fmt || !out)
         return OCL_BAD_PARAM;
 
+    out->out_fmt = out_fmt->format;
+    out->in_fmt = in_fmt->format;
+
     width = in_fmt->width < out_fmt->width ? in_fmt->width : out_fmt->width;
     height = in_fmt->height < out_fmt->height ? in_fmt->height : out_fmt->height;
 
-    if(out->kernel_index >= RGBA_TO_NV12_INDEX && out->kernel_index <= SCALE_KERNEL_END_INDEX){
+    if(out->kernel_index >= NV12TILE_TO_NV12_INDEX && out->kernel_index <= SCALE_KERNEL_END_INDEX){
         if(OCL_SUCCESS != ConfigureBufInfo(in_fmt, out_fmt, out))
             return OCL_BAD_PARAM;
 
@@ -473,9 +481,9 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
         height = out->dst_info.height;
     }
 
-    out->ext[0] = out->ext[1] = 0;
     out->src_stride = in_fmt->stride;
     out->dst_stride = out_fmt->stride;
+	out->rotate = in_fmt->rotate;
     out->in_fmt = in_fmt->format;
     out->out_fmt = out_fmt->format;
 
@@ -483,8 +491,8 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
         case NV12TILE_TO_NV12_INDEX:{
             out->width = (width+7)/8;
             out->height = (height+1)/2;
-            out->ext[0] = in_fmt->interlace;
-            out->ext[1] = NeedConvertYUVRange(in_fmt->range, out_fmt->range);
+            out->interlace = in_fmt->interlace;
+            out->range_color = NeedConvertYUVRange(in_fmt->range, out_fmt->range);
             break;
         }
         case NV15TILE_TO_NV12_INDEX:{
@@ -492,51 +500,51 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
             out->height = (height+1)/2;
             break;
         }
+        case RGBA_TO_NV12_INDEX:
         case BGR_TO_NV12_INDEX:
-        case RGBA_TO_NV12_INDEX:{
+        case SBGGR10_TO_NV12_INDEX:
+        {
             //8 pixel each time, 4 in first row, 4 in second row
             out->width = (width+3)/4;
             out->height = (height+1)/2;
-            out->ext[0] = GetKernelColorAndRangeParam(out_fmt);
+            out->range_color = GetKernelColorAndRangeParam(out_fmt);
             break;
         }
         case I420_TO_NV12_INDEX:{
             //read 2 lines in one workitem
             out->width = (width+15)/16;
             out->height = (height+1)/2;
-            out->ext[0] = in_fmt->interlace;
-            out->ext[1] = NeedConvertYUVRange(in_fmt->range, out_fmt->range);
+            out->interlace = in_fmt->interlace;
+            out->range_color = NeedConvertYUVRange(in_fmt->range, out_fmt->range);
             break;
         }
         case YUYV_TO_NV12_INDEX:{
             out->width = (width+7)/8;
             out->height = (height+1)/2;
-            out->ext[0] = in_fmt->interlace;
-            out->ext[1] = NeedConvertYUVRange(in_fmt->range, out_fmt->range);
+            out->interlace = in_fmt->interlace;
+            out->range_color = NeedConvertYUVRange(in_fmt->range, out_fmt->range);
             break;
         }
         case NV12_TO_RGB_INDEX:
         case I420_TO_RGB_INDEX:
         {
             //8 pixel each time, 4 in first column, 4 in second column
-            #ifdef OCL_VENDOR_ARM
-            out->width = (width+15)/16;
-            #else
             out->width = (width+3)/4;
-            #endif
             out->height = (height+1)/2;
-            out->ext[0] = GetKernelColorAndRangeParam(in_fmt);
+            out->range_color = GetKernelColorAndRangeParam(in_fmt);
             break;
         }
         case YUYV_TO_RGB_INDEX:{
             //read 2 lines in one workitem
-            out->width = (width+7)/8;
+            out->width = (width+3)/4;
             out->height = (height+1)/2;
-            out->ext[0] = GetKernelColorAndRangeParam(in_fmt);
+            out->range_color = GetKernelColorAndRangeParam(in_fmt);
             break;
         }
+        case RGBA_TO_RGB_INDEX:
         case BGR_TO_RGB_INDEX:
-        case RGBA_TO_RGB_INDEX:{
+        case SBGGR10_TO_RGB_INDEX:
+        {
             out->width = (width+3)/4;
             out->height = (height+1)/2;
             break;
@@ -544,8 +552,8 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
         case NV12_TO_NV12_INDEX:{
             out->width = (width+15)/16;
             out->height = (height+1)/2;
-            out->ext[0] = in_fmt->interlace;
-            out->ext[1] = NeedConvertYUVRange(in_fmt->range, out_fmt->range);
+            out->interlace = in_fmt->interlace;
+            out->range_color = NeedConvertYUVRange(in_fmt->range, out_fmt->range);
             break;
         }
         case YUYV_COPY_INDEX:{
@@ -554,44 +562,29 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
             out->height = (height+1)/2;
             break;
         }
-        case NV16_COPY_INDEX:{
+        case NV16_COPY_INDEX:
+        case NV16_TO_NV12_INDEX:
+        {
             //read 2 lines in one workitem
             out->width = (width+15)/16;
             out->height = (height+1)/2;
             break;
         }
-        case NV16_TO_NV12_INDEX:{
-            //read 2 lines in one workitem
-            out->width = (width+15)/16;
-            out->height = (height+1)/2;
-            break;
-        }
-        case YUYV_TO_YUYV_SCALE_INDEX:
-        case NV12_TO_NV12_SCALE_INDEX:
-        case NV16_TO_NV16_SCALE_INDEX:
-        case YUYV_TO_NV12_SCALE_INDEX:
-        case NV16_TO_NV12_SCALE_INDEX:
+        case YUV_TO_YUV_SCALE_INDEX:
+        case YUV_TO_RGB_SCALE_INDEX:
+        case RGB_TO_RGB_SCALE_INDEX:
+        case RGB_TO_YUV_SCALE_INDEX:
         {
-            out->dst_info.width = out_fmt->width;
-            out->dst_info.height = out_fmt->height;
-            width = out->dst_info.width;
-            height = out->dst_info.height;
-        }
-        __attribute__((fallthrough));
-        case NV12_TO_RGB_SCALE_INDEX:
-        case I420_TO_RGB_SCALE_INDEX:
-        case YUYV_TO_RGB_SCALE_INDEX:
-        {
-            out->ext[0] = GetKernelColorAndRangeParam(in_fmt);
-        }
-        __attribute__((fallthrough));
-        case BGR_TO_RGB_SCALE_INDEX:
-        case RGBA_TO_RGB_SCALE_INDEX:{
+            //display area is smaller than destination buffer.
+            //work range equal to buffer width and height
+            width = out_fmt->width;
+            height = out_fmt->height;
+            out->range_color = GetKernelColorAndRangeParam(in_fmt);
             out->width = width;
             out->height = height;
-            if(out->kernel_index == YUYV_TO_YUYV_SCALE_INDEX || out->kernel_index == NV12_TO_NV12_SCALE_INDEX
-                || out->kernel_index == NV16_TO_NV16_SCALE_INDEX || out->kernel_index == YUYV_TO_NV12_SCALE_INDEX
-                || out->kernel_index == NV16_TO_NV12_SCALE_INDEX){
+            if(out->kernel_index == YUV_TO_YUV_SCALE_INDEX){
+                out->width = (out->width+1)/2;
+            }else if(out->kernel_index == RGB_TO_YUV_SCALE_INDEX){
                 out->width = (out->width+1)/2;
             }
             break;
@@ -644,11 +637,19 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
             out->height = out->dst_info.height;
             break;
         }
+        case TEST_INDEX:{
+            out->width = width;
+            out->height = height;
+            break;
+        }
         default:
+            AMSG("kernel index not supported \n");
             return OCL_BAD_PARAM;
     }
-    AMSG("PrepareKernelParam kernel_index=%d w=%d,h=%d,src_stride=%d,tar_stride=%d,ext=%d,%d\n",
-        out->kernel_index,out->width, out->height, out->src_info.stride, out->dst_info.stride, out->ext[0], out->ext[1]);
+
+    AMSG("PrepareKernelParam kernel_index=%d w=%d,h=%d,src_stride=%d,tar_stride=%d,interlace=%d,range=%d, dst_info[w=%d,h=%d,l=%d,r=%d,t=%d,b=%d]\n",
+        out->kernel_index,out->width, out->height, out->src_stride, out->dst_stride, out->interlace, out->range_color,
+        out->dst_info.width, out->dst_info.height, out->dst_info.left, out->dst_info.right, out->dst_info.top, out->dst_info.bottom);
 
     if(!out->width || !out->height)
         return OCL_BAD_PARAM;
@@ -975,25 +976,83 @@ OCL_RESULT OCL_SetParam(OCL_HANDLE handle, OCL_PARAM_INDEX index, void * param){
                     ret = OCL_HandleWarpParam (&ins->warp_param, in_fmt, out_fmt,
                         &ins->ocl->param, &ocl_param, &kernel_index);
                     if (ret != OCL_SUCCESS) {
+                        AMSG("OCL_HandleWarpParam ret=%d", ret);
                         break;
                     }
                 }
 
-                if(kernel_index < 0 || kernel_index >= sizeof(kernel_table)/sizeof(ImxOclKernel)){
+                if(kernel_index < 0 || kernel_index >= TEST_INDEX){
                     ret = OCL_INVALID_OPS;
                     AMSG("OCL_SetParam kernel_index not found");
                     break;
                 }
 
                 ocl_param.kernel_index = kernel_index;
+                AMSG("PrepareKernelParam BEGIN kernel_index=%d \n", kernel_index);
 
                 ret = PrepareKernelParam(&ins->in_fmt, &ins->out_fmt, &ocl_param);
                 if(ret){
-                    AMSG("OCL_SetParam PrepareKernelParam fail");
                     break;
                 }
 
                 ret = SetOpenCLParam(ins->ocl, &ocl_param);
+                if(ret){
+                    break;
+                }
+
+                //wrap kernel are not dynamic, abort here
+                if (OCL_IS_WARP_KERNEL(kernel_index) || kernel_index == TEST_INDEX){
+                    ret = OCL_SUCCESS;
+                    break;
+                }
+
+                ret = UpdateKernelInfo(ins->ocl);
+                if(ret){
+                    break;
+                }
+
+                ImxOclKernelInfo * info = &ins->ocl->info;
+
+                if(0 == info->state){
+                    if(!info->all){
+                        ret = PrepareKernelInfo(info);
+                        if(ret){
+                            break;
+                        }
+                    }
+
+                    if(info->kernel_index != kernel_index) {
+                        ret = GenerateKernelInfo(kernel_index, info);
+                        if(ret || info->all == NULL){
+                            if(ret == OCL_SUCCESS)
+                                ret = OCL_FAIL;
+                            ReleaseKernelInfo(info);
+                            AMSG("OCL_SetParam GenerateKernelInfo fail\n");
+                            break;
+                        }
+
+                        if (ins->ocl->program != NULL) {
+                            clReleaseProgram(ins->ocl->program);
+                            ins->ocl->program = NULL;
+                        }
+
+                        ret = CreateProgramForOneKernel(ins->ocl, info->all);
+                        if(ret){
+                            AMSG("OCL_SetParam CreateProgramForOneKernel fail\n");
+                            break;
+                        }
+
+                        ret = CreateKernelIndex(ins->ocl, g_one_kernel_name);
+                        if(ret){
+                            clReleaseProgram(ins->ocl->program);
+                            ins->ocl->program = NULL;
+                            AMSG("OCL_SetParam CreateKernel fail\n");
+                            break;
+                        }
+                    }
+
+                    info->state = 1;
+                }
             }
             break;
         }
@@ -1154,7 +1213,11 @@ OCL_RESULT OCL_CheckConversion (OCL_OPCODE_TYPE opcode, OCL_FORMAT *src_fmt, OCL
                     map_flag = OCL_MAP_CSC;
                 }
             }
-            ret = OCL_QuerySupportMap (&map_num, &p_map);
+            //walk around
+            if(map_flag & OCL_MAP_CSC || map_flag & OCL_MAP_CSC_DOWNSCALE){
+                return OCL_SUCCESS;
+            }
+            //ret = OCL_QuerySupportMap (&map_num, &p_map);
             break;
         }
         case OCL_OPCODE_WARP: {

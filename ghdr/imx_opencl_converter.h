@@ -31,22 +31,39 @@ extern "C"  {
 
 typedef enum ocl_pixel_format{
     OCL_FORMAT_UNKNOWN = 0,
-    OCL_FORMAT_RGBA8888 = 1,
-    OCL_FORMAT_RGBX8888 = 2,
-    OCL_FORMAT_RGB888 = 3,
-    OCL_FORMAT_RGB565 = 4,
-    OCL_FORMAT_BGRA8888 = 5,
-    OCL_FORMAT_BGR888 = 6,
-    OCL_FORMAT_BGRX8888 = 7,
-    OCL_FORMAT_P010 = 10,
-    OCL_FORMAT_I420 = 11,
-    OCL_FORMAT_NV12 = 12,
-    OCL_FORMAT_NV12_TILED = 13,
-    OCL_FORMAT_YV12 = 14,
-    OCL_FORMAT_NV15 = 15,
-    OCL_FORMAT_NV15_TILED = 16,
-    OCL_FORMAT_YUYV = 17,
-    OCL_FORMAT_NV16 = 18,
+    OCL_FORMAT_RGB_START = 1,
+    OCL_FORMAT_RGBA8888 = OCL_FORMAT_RGB_START,
+    OCL_FORMAT_RGBX8888,
+    OCL_FORMAT_BGRA8888,
+    OCL_FORMAT_BGRX8888,
+    OCL_FORMAT_GBRX8888,
+    OCL_FORMAT_XRGB8888,
+    OCL_FORMAT_XBGR8888,
+    OCL_FORMAT_ABGR8888,
+    OCL_FORMAT_RGB888,
+    OCL_FORMAT_BGR888,
+    OCL_FORMAT_GBR888,
+    OCL_FORMAT_RGB565,
+    OCL_FORMAT_SBGGR10,
+    OCL_FORMAT_RGB_END,
+
+    OCL_FORMAT_YUV_START,
+    OCL_FORMAT_I420 = OCL_FORMAT_YUV_START,//plane 3
+    OCL_FORMAT_YV12,//plane 3
+    OCL_FORMAT_NV12,//plane 2
+    OCL_FORMAT_NV12_TILED,//plane 2
+    OCL_FORMAT_NV21,//plane 2
+    OCL_FORMAT_NV15,//plane 2
+    OCL_FORMAT_NV15_TILED,//plane 2
+    OCL_FORMAT_I422,//plane 3
+    OCL_FORMAT_I444,//plane 3
+    OCL_FORMAT_YUYV,//plane 1
+    OCL_FORMAT_UYVY,//plane 1
+    OCL_FORMAT_VYUY,//plane 1
+    OCL_FORMAT_NV16,//plane 2
+    OCL_FORMAT_NV61,//plane 2
+    OCL_FORMAT_P010,//plane 2
+    OCL_FORMAT_YUV_END,
 }OCL_PIXEL_FORMAT;
 
 typedef struct {
@@ -78,6 +95,25 @@ typedef enum ocl_port{
     OCL_PORT_TYPE_TOTAL,
 }OCL_PORT;
 
+/**
+ * Rotation and flip operations applied to the input frame before any
+ * color space conversion or scaling takes place.
+ *
+ * The rotation is specified in the #rotate field of the input #OCL_FORMAT.
+ * For 90 and 270 degree rotations the output width and height are swapped
+ * relative to the input dimensions; callers must configure the output
+ * #OCL_FORMAT dimensions accordingly.
+ * Flip operations do not swap width and height.
+ */
+typedef enum ocl_rotate{
+    OCL_ROTATE_0,       /* No rotation (identity transform) */
+    OCL_ROTATE_90,      /* Rotate 90 degrees clockwise */
+    OCL_ROTATE_180,     /* Rotate 180 degrees */
+    OCL_ROTATE_270,     /* Rotate 270 degrees clockwise (90 degrees counter-clockwise) */
+    OCL_ROTATE_HFLIP,   /* Horizontal flip: mirror left-right around vertical axis */
+    OCL_ROTATE_VFLIP,   /* Vertical flip: mirror top-bottom around horizontal axis */
+}OCL_ROTATE;
+
 typedef struct ocl_format{
     OCL_PIXEL_FORMAT format;
     int width;
@@ -92,7 +128,11 @@ typedef struct ocl_format{
     OCL_COLORSPACE colorspace;
     OCL_RANGE range;
     int alpha;
-    int reserved[4];
+    OCL_ROTATE rotate;   /* Rotation/flip to apply on input; only set in input OCL_FORMAT.
+                            * Use OCL_ROTATE_0 for no rotation. When rotation is set, the
+                            * converter selects a scale kernel path that applies the
+                            * transform during conversion. */
+    int reserved[3];
 }OCL_FORMAT;
 
 typedef struct ocl_buffer_plane{
@@ -187,10 +227,11 @@ typedef enum {
 
 typedef enum {
     OCL_MAP_NULL = 0,
-    OCL_MAP_CSC = 1,
-    OCL_MAP_CSC_DOWNSCALE = 2,
-    OCL_MAP_WARP = 4,
-    OCL_MAP_WARP_DOWNSCALE = 8,
+    OCL_MAP_CSC = (1 << 0),
+    OCL_MAP_CSC_DOWNSCALE = (1 << 1),
+    OCL_MAP_WARP = (1 << 2),
+    OCL_MAP_WARP_DOWNSCALE = (1 << 3),
+    OCL_MAP_ROTATE = (1 << 4),      /* Supports rotation and flip operations (OCL_ROTATE) */
 }OCL_MAP_TYPE;
 
 typedef enum {

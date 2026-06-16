@@ -11,23 +11,28 @@
 #define Align(ptr,align)    (((int)(ptr)+(align)-1)/(align)*(align))
 
 int GetPlaneCount(enum ocl_pixel_format format){
+    if(isRGBFormat(format))
+        return 1;
+
     switch(format){
-        case OCL_FORMAT_RGBA8888:
-        case OCL_FORMAT_RGBX8888:
-        case OCL_FORMAT_RGB888:
-        case OCL_FORMAT_BGR888:
-        case OCL_FORMAT_BGRX8888:
-        case OCL_FORMAT_YUYV:
-            return 1;
         case OCL_FORMAT_P010:
         case OCL_FORMAT_I420:
+        case OCL_FORMAT_YV12:
+        case OCL_FORMAT_I422:
+        case OCL_FORMAT_I444:
             return 3;
         case OCL_FORMAT_NV12:
         case OCL_FORMAT_NV12_TILED:
+        case OCL_FORMAT_NV21:
         case OCL_FORMAT_NV15:
         case OCL_FORMAT_NV15_TILED:
         case OCL_FORMAT_NV16:
+        case OCL_FORMAT_NV61:
             return 2;
+        case OCL_FORMAT_YUYV:
+        case OCL_FORMAT_UYVY:
+        case OCL_FORMAT_VYUY:
+            return 1;
         default:
             return 0;
     }
@@ -41,18 +46,29 @@ int GetFormatBpp(enum ocl_pixel_format format, int plane){
         case OCL_FORMAT_RGBA8888:
         case OCL_FORMAT_RGBX8888:
         case OCL_FORMAT_BGRX8888:
+        case OCL_FORMAT_BGRA8888:
+        case OCL_FORMAT_GBRX8888:
+        case OCL_FORMAT_XRGB8888:
+        case OCL_FORMAT_XBGR8888:
+        case OCL_FORMAT_ABGR8888:
             return 32;
         case OCL_FORMAT_RGB888:
         case OCL_FORMAT_BGR888:
+        case OCL_FORMAT_GBR888:
             return 24;
-
+        case OCL_FORMAT_RGB565:
+        case OCL_FORMAT_SBGGR10:
+            return 16;
         case OCL_FORMAT_I420:
+        case OCL_FORMAT_YV12:
             if(plane == 0)
                 return 8;
             else
                 return 2;
+        case OCL_FORMAT_I422:
         case OCL_FORMAT_NV12:
         case OCL_FORMAT_NV12_TILED:
+        case OCL_FORMAT_NV21:
             if(plane == 0)
                 return 8;
             else
@@ -70,8 +86,12 @@ int GetFormatBpp(enum ocl_pixel_format format, int plane){
             else
                 return 8;
         case OCL_FORMAT_YUYV:
+        case OCL_FORMAT_UYVY:
+        case OCL_FORMAT_VYUY:
             return 16;
         case OCL_FORMAT_NV16:
+        case OCL_FORMAT_NV61:
+        case OCL_FORMAT_I444:
             return 8;
         default:
             return 0;
@@ -153,8 +173,8 @@ int GetPlaneSize(OCL_FORMAT * fmt, int plane){
     return size;
 }
 bool isRGBFormat(enum ocl_pixel_format format){
-    return (format >= OCL_FORMAT_RGBA8888 && format < OCL_FORMAT_P010) ? true : false;
+    return (format >= OCL_FORMAT_RGB_START && format < OCL_FORMAT_RGB_END) ? true : false;
 }
 bool isYUVFormat(enum ocl_pixel_format format){
-    return (format >= OCL_FORMAT_P010) ? true : false;
+    return (format >= OCL_FORMAT_YUV_START && format < OCL_FORMAT_YUV_END) ? true : false;
 }

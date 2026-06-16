@@ -29,6 +29,7 @@ ocl_converter_sources = [
   'src/ocl_converter_utils.c',
   'src/ocl_converter.c',
   'src/ocl.c',
+  'src/ocl_kernel_info.c',
   'src/ocl_allocator_dmabuf.c',
   'src/ocl_allocator.c',
 ]
@@ -37,6 +38,7 @@ ocl_converter_headers = [
   'ghdr/imx_opencl_converter.h',
   'src/ocl_converter_utils.h',
   'src/ocl_converter_internal.h',
+  'src/ocl_kernel_info.h',
   'src/ocl.h',
   'src/ocl_allocator_if.h',
   'src/ocl_allocator_dmabuf.h'

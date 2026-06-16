@@ -7,6 +7,7 @@
 #ifndef OCL_CONVERTER_UTILS_H
 #define OCL_CONVERTER_UTILS_H
 #include "imx_opencl_converter.h"
+#include <stdbool.h>
 
 #if defined(ANDROID)
     #ifndef LOG_TAG

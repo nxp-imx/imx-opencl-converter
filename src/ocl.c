@@ -6,7 +6,7 @@
 **/
 
 //#define LOG_NDEBUG 0
-// #define DEBUG
+//#define DEBUG
 #define LOG_TAG "ocl"
 
 //for development
@@ -25,8 +25,6 @@
 #include <sys/stat.h>
 #include "ocl.h"
 #include "ocl_converter_utils.h"
-
-#define OCL_IS_WARP_KERNEL(k)  (k >= RGB_WARP_INDEX && k <= YUYV_TO_RGB_SCALE_WARP_INDEX)
 
 static OCL_RESULT CreateContext(ImxOcl* ocl){
     cl_int ret;
@@ -248,7 +246,7 @@ static OCL_RESULT Read(ImxOcl* ocl, const char* file_name, const char* file2_nam
     return ret;
 }
 
-static OCL_RESULT CreateProgram(ImxOcl* ocl, const char* binName, const char* srcName, const char* src2Name){
+__attribute__ ((unused)) static OCL_RESULT CreateProgram(ImxOcl* ocl, const char* binName, const char* srcName, const char* src2Name){
     OCL_RESULT ret;
     cl_int cl_ret = CL_SUCCESS;
 
@@ -374,6 +372,54 @@ static OCL_RESULT CreateProgram(ImxOcl* ocl, const char* binName, const char* sr
     return OCL_SUCCESS;
 }
 
+OCL_RESULT CreateProgramForOneKernel(ImxOcl* ocl, char * kernel){
+
+    cl_int cl_ret = CL_SUCCESS;
+
+    cl_program program;
+
+    if(ocl == NULL || kernel == NULL)
+        return OCL_BAD_PARAM;
+    AMSG("CreateProgramForOneKernel begin \n");
+    program = clCreateProgramWithSource(ocl->context, 1, (const char**)&kernel, NULL, &cl_ret);
+
+    if(cl_ret != CL_SUCCESS)
+        return OCL_INVALID_OPS;
+
+    if(program == NULL){
+        AMSG("clCreateProgram failed\n");
+        return OCL_INVALID_OPS;
+    }
+
+    cl_ret = clBuildProgram (program, 1, &ocl->device, "", NULL, NULL);
+    if (cl_ret < 0)
+    {
+        size_t log_size;
+        cl_ret = clGetProgramBuildInfo(program, ocl->device, CL_PROGRAM_BUILD_LOG,
+            0, NULL, &log_size);
+
+        AMSG("Load Failed error=%d log_size=%u \n  ", cl_ret, (uint)log_size);
+        char * build_log = (char* )malloc((log_size+1));
+        if(build_log == NULL)
+            return OCL_INVALID_OPS;
+
+        cl_ret = clGetProgramBuildInfo(program, ocl->device, CL_PROGRAM_BUILD_LOG,
+            log_size, build_log, NULL);
+        build_log[log_size] = '\0';
+
+        AMSG("Load Failed error=%d \n %s \n  ", cl_ret, build_log);
+        if(build_log)
+            free(build_log);
+        clReleaseProgram(program);
+        return OCL_INVALID_OPS;
+    }
+
+    ocl->program = program;
+    AMSG("CreateProgramForOneKernel success \n");
+
+    return OCL_SUCCESS;
+}
+
 static OCL_RESULT ReleaseKernel(ImxOcl* ocl){
 
     if(!ocl)
@@ -382,6 +428,7 @@ static OCL_RESULT ReleaseKernel(ImxOcl* ocl){
     if(!ocl->kernel)
         return OCL_SUCCESS;
 
+    AMSG("ReleaseKernel kernel_num=%d \n", ocl->kernel_num);
     for(int i = 0; i < ocl->kernel_num; i++) {
         if (ocl->kernel[i] != 0)
             clReleaseKernel(ocl->kernel[i]);
@@ -394,9 +441,9 @@ static OCL_RESULT ReleaseKernel(ImxOcl* ocl){
 
 OCL_RESULT CreateKernel(ImxOcl* ocl, const ImxOclKernel * table, int num){
 
+    cl_int err = CL_SUCCESS;
     int kernel_count = num;
     cl_kernel * kernel_ptr = NULL;
-    cl_int err = CL_SUCCESS;
 
     if(!ocl)
         return OCL_BAD_PARAM;
@@ -404,14 +451,14 @@ OCL_RESULT CreateKernel(ImxOcl* ocl, const ImxOclKernel * table, int num){
     if(kernel_count <= 0 || kernel_count > MAX_KERNEL_NUM)
         return OCL_BAD_PARAM;
 
-    kernel_ptr = (cl_kernel *)calloc(1, kernel_count * sizeof(cl_kernel));
+    //create one more cl_kernel for dynamic generated kernel
+    kernel_ptr = (cl_kernel *)malloc((kernel_count + 1) * sizeof(cl_kernel));
     if(!kernel_ptr)
         return OCL_NO_MEMORY;
 
-    ocl->kernel = kernel_ptr;
-    ocl->kernel_num = kernel_count;
+    memset(kernel_ptr, 0, (kernel_count + 1) * sizeof(cl_kernel));
 
-    for(int i = 0; i < kernel_count; i++) {
+    for (int i = 0; i < kernel_count; i++) {
         if(table[i].name != NULL) {
             cl_kernel kernel = 0;
             kernel = clCreateKernel(ocl->program, table[i].name, &err);
@@ -425,7 +472,30 @@ OCL_RESULT CreateKernel(ImxOcl* ocl, const ImxOclKernel * table, int num){
         }
     }
 
-    AMSG("CreateKernel success kernel_num=%d \n",kernel_count);
+    ocl->kernel_num = kernel_count;
+    ocl->kernel = kernel_ptr;
+    AMSG("CreateKernelIndex success \n");
+    return OCL_SUCCESS;
+}
+OCL_RESULT CreateKernelIndex(ImxOcl* ocl, const char * name){
+
+    cl_int err = CL_SUCCESS;
+
+    if(!ocl || !name)
+        return OCL_BAD_PARAM;
+
+    int index = ocl->kernel_num;
+
+    ocl->kernel[index] = clCreateKernel(ocl->program, name, &err);
+    if (ocl->kernel[index] == NULL)
+    {
+        AMSG("clCreateKernel failed err=%d\n",err);
+        ReleaseKernel(ocl);
+        return OCL_INVALID_OPS;
+    }
+    ocl->kernel_num ++;
+
+    AMSG("CreateKernelIndex success \n");
     return OCL_SUCCESS;
 }
 static cl_mem_flags GetMemFlags(OCL_PORT port, OCL_MEMORY_TYPE type){
@@ -1089,6 +1159,8 @@ OCL_RESULT ReleaseOpenCL(ImxOcl* ocl){
 
     ReleaseKernel(ocl);
 
+    ReleaseKernelInfo(&ocl->info);
+
     if (ocl->context != NULL)
         clReleaseContext(ocl->context);
 
@@ -1114,6 +1186,114 @@ OCL_RESULT SetOpenCLParam(ImxOcl* ocl, ImxOclParam * param){
     ocl->kernel_run_time = 0;
     ocl->kernel_exe_time = 0;
     ocl->total_run_time = 0;
+
+    return OCL_SUCCESS;
+}
+static bool SwapUV(OCL_PIXEL_FORMAT fmt){
+
+    if(fmt == OCL_FORMAT_YV12 || fmt == OCL_FORMAT_NV21 || fmt == OCL_FORMAT_NV61)
+        return true;
+
+    return false;
+}
+OCL_RESULT UpdateKernelInfo(ImxOcl* ocl){
+    if(!ocl)
+        return OCL_BAD_PARAM;
+
+    switch(ocl->param.kernel_index){
+        case NV12TILE_TO_NV12_INDEX:
+        case YUYV_TO_NV12_INDEX:
+        case YUYV_COPY_INDEX:
+            ocl->info.read_column = 8;
+            ocl->info.read_row = 2;
+            break;
+        case NV15TILE_TO_NV12_INDEX:
+            ocl->info.read_column = 4;
+            ocl->info.read_row = 2;
+            break;
+        case RGBA_TO_NV12_INDEX:
+        case BGR_TO_NV12_INDEX:
+        case SBGGR10_TO_NV12_INDEX:
+            ocl->info.read_column = 4;
+            ocl->info.read_row = 2;
+            ocl->info.rgb_to_yuv = true;
+            break;
+        case RGBA_TO_RGB_INDEX:
+        case BGR_TO_RGB_INDEX:
+        case SBGGR10_TO_RGB_INDEX:
+            ocl->info.read_column = 4;
+            ocl->info.read_row = 2;
+            break;
+        case I420_TO_NV12_INDEX:
+        case NV12_TO_NV12_INDEX:
+        case NV16_COPY_INDEX:
+        case NV16_TO_NV12_INDEX:
+            ocl->info.read_column = 16;
+            ocl->info.read_row = 2;
+            break;
+        case NV12_TO_RGB_INDEX:
+        case I420_TO_RGB_INDEX:
+        case YUYV_TO_RGB_INDEX:
+            ocl->info.read_column = 4;
+            ocl->info.read_row = 2;
+            ocl->info.yuv_to_rgb = true;
+            break;
+        case YUV_TO_RGB_SCALE_INDEX:
+            ocl->info.read_column = 1;
+            ocl->info.read_row = 1;
+            ocl->info.scale = true;
+            ocl->info.yuv_to_rgb = true;
+            break;
+        case YUV_TO_YUV_SCALE_INDEX:
+            ocl->info.read_column = 2;
+            ocl->info.read_row = 1;
+            ocl->info.scale2 = true;
+            break;
+        case YUYV_TO_YUYV_SCALE2_INDEX:
+            ocl->info.read_column = 8;
+            ocl->info.read_row = 1;
+            break;
+        case RGB_TO_YUV_SCALE_INDEX:
+            ocl->info.read_column = 2;
+            ocl->info.read_row = 1;
+            ocl->info.scale2 = true;
+            ocl->info.rgb_to_yuv = true;
+            break;
+        case RGB_TO_RGB_SCALE_INDEX:
+            ocl->info.read_column = 1;
+            ocl->info.read_row = 1;
+            ocl->info.scale = true;
+            break;
+        default:
+            break;
+    }
+
+    if(ocl->param.interlace)
+        ocl->info.deinterlace = 1;
+    else
+        ocl->info.deinterlace = 0;
+
+    ocl->info.range_color = ocl->param.range_color;
+    ocl->info.rotate = ocl->param.rotate;
+
+    ocl->info.in_fmt = ocl->param.in_fmt;
+    ocl->info.out_fmt = ocl->param.out_fmt;
+    ocl->info.in_bytes = GetFormatBpp(ocl->info.in_fmt, 0) / 8;
+    ocl->info.out_bytes = GetFormatBpp(ocl->info.out_fmt, 0) / 8;
+    if(ocl->info.in_fmt != ocl->info.out_fmt)
+        ocl->info.csc = true;
+
+    if(ocl->info.in_fmt == OCL_FORMAT_NV15_TILED &&
+        ocl->param.src_info.stride < ocl->param.src_stride){
+        ocl->param.src_info.stride = ocl->param.src_stride;
+    }
+    ocl->info.swap_in_uv = SwapUV(ocl->info.in_fmt);
+
+    memcpy(&ocl->info.src_info, &ocl->param.src_info, sizeof(BufInfo));
+    memcpy(&ocl->info.dst_info, &ocl->param.dst_info, sizeof(BufInfo));
+
+    AMSG("UpdateKernelInfo: read_column=%d,row=%d rotate=%d, range_color=%d, out_fmt=%d, out_bytes=%d\n",
+        ocl->info.read_column, ocl->info.read_row, ocl->info.rotate, ocl->info.range_color, ocl->info.out_fmt, ocl->info.out_bytes);
 
     return OCL_SUCCESS;
 }
@@ -1152,13 +1332,6 @@ OCL_RESULT OpenCLConvert(ImxOcl* ocl, OCL_BUFFER* in_buf, OCL_BUFFER* out_buf){
         return OCL_BAD_PARAM;
     }
 
-    if(ocl->param.kernel_index >= ocl->kernel_num){
-        AMSG("RunOpenCL invalid kernel index \n");
-        return OCL_INVALID_OPS;
-    }
-
-    kernel = ocl->kernel[ocl->param.kernel_index];
-
 //performance on i.mx8 is poor so only call for i.mx95
 //image objects requires 64 bytes CL_DEVICE_IMAGE_PITCH_ALIGNMENT and
 // 32 bytes CL_DEVICE_IMAGE_BASE_ADDRESS_ALIGNMENT
@@ -1179,6 +1352,9 @@ OCL_RESULT OpenCLConvert(ImxOcl* ocl, OCL_BUFFER* in_buf, OCL_BUFFER* out_buf){
 #endif
 
     if(OCL_IS_WARP_KERNEL(ocl->param.kernel_index)){
+
+        kernel = ocl->kernel[ocl->param.kernel_index - RGB_WARP_INDEX + 1];
+
         ret = CreateImageObjects(ocl, OCL_PORT_TYPE_INPUT, in_buf, ocl->param.src_width, ocl->param.src_height);
         if(ret){
             AMSG("CreateImageObjects input fail w=%d,h=%d\n",ocl->param.src_width, ocl->param.src_height);
@@ -1201,6 +1377,11 @@ OCL_RESULT OpenCLConvert(ImxOcl* ocl, OCL_BUFFER* in_buf, OCL_BUFFER* out_buf){
                 return ret;
             }
         }
+    }else{
+        if(ocl->param.kernel_index == TEST_INDEX)
+            kernel = ocl->kernel[0];
+        else
+            kernel = ocl->kernel[ocl->kernel_num - 1];
     }
 
     pthread_mutex_lock(&ocl->mutex);
@@ -1265,32 +1446,9 @@ OCL_RESULT OpenCLConvert(ImxOcl* ocl, OCL_BUFFER* in_buf, OCL_BUFFER* out_buf){
 
     if(!ocl->param_set){
 
-        if(ocl->param.kernel_index == NV12TILE_TO_NV12_INDEX || ocl->param.kernel_index == NV15TILE_TO_NV12_INDEX){
-            errNum |= clSetKernelArg(kernel, arg_index++, sizeof(cl_int), &(ocl->param.src_stride));
-            errNum |= clSetKernelArg(kernel, arg_index++, sizeof(cl_int), &(ocl->param.dst_stride));
-        }
-
-        if(ocl->param.kernel_index == NV12TILE_TO_NV12_INDEX){
-            errNum |= clSetKernelArg(kernel, arg_index++, sizeof(cl_int), &(ocl->param.ext[0]));
-            errNum |= clSetKernelArg(kernel, arg_index++, sizeof(cl_int), &(ocl->param.ext[1]));
-        }
-
-        if(ocl->param.kernel_index >= RGBA_TO_NV12_INDEX && ocl->param.kernel_index <= SCALE_KERNEL_END_INDEX){
+        if(ocl->param.kernel_index == TEST_INDEX){
             errNum |= clSetKernelArg(kernel, arg_index++, sizeof(BufInfo), &(ocl->param.src_info));
             errNum |= clSetKernelArg(kernel, arg_index++, sizeof(BufInfo), &(ocl->param.dst_info));
-
-            // deinterlace and range change
-            if (ocl->param.kernel_index == I420_TO_NV12_INDEX || ocl->param.kernel_index == YUYV_TO_NV12_INDEX
-                || ocl->param.kernel_index == NV12_TO_NV12_INDEX) {
-                errNum |= clSetKernelArg(kernel, arg_index++, sizeof(cl_int), &(ocl->param.ext[0]));
-                errNum |= clSetKernelArg(kernel, arg_index++, sizeof(cl_int), &(ocl->param.ext[1]));
-            }
-            // color space and range conversion
-            else if(isYUVFormat(ocl->param.in_fmt) && isRGBFormat(ocl->param.out_fmt)){
-                errNum |= clSetKernelArg(kernel, arg_index++, sizeof(cl_int), &(ocl->param.ext[0]));
-            }else if(isRGBFormat(ocl->param.in_fmt) && isYUVFormat(ocl->param.out_fmt)){
-                errNum |= clSetKernelArg(kernel, arg_index++, sizeof(cl_int), &(ocl->param.ext[0]));
-            }
         }
 
         if(OCL_IS_WARP_KERNEL(ocl->param.kernel_index)) {

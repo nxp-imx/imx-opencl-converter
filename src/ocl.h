@@ -12,57 +12,7 @@
 #include <pthread.h>
 #include <CL/opencl.h>
 #include "imx_opencl_converter.h"
-
-enum {
-    NV12TILE_TO_NV12_INDEX = 0,
-    NV15TILE_TO_NV12_INDEX,
-    RGBA_TO_NV12_INDEX,
-    I420_TO_NV12_INDEX,
-    YUYV_TO_NV12_INDEX,
-    BGR_TO_NV12_INDEX,
-    NV12_TO_RGB_INDEX,
-    YUYV_TO_RGB_INDEX,
-    I420_TO_RGB_INDEX,
-    RGBA_TO_RGB_INDEX,
-    BGR_TO_RGB_INDEX,
-    NV12_TO_NV12_INDEX,//copy
-    YUYV_COPY_INDEX,//copy
-    NV16_COPY_INDEX,//copy
-    NV16_TO_NV12_INDEX,
-
-    NV12_TO_RGB_SCALE_INDEX,
-    RGBA_TO_RGB_SCALE_INDEX,
-    BGR_TO_RGB_SCALE_INDEX,
-    I420_TO_RGB_SCALE_INDEX,
-    YUYV_TO_RGB_SCALE_INDEX,
-    YUYV_TO_YUYV_SCALE_INDEX,
-    YUYV_TO_YUYV_SCALE2_INDEX,
-    NV12_TO_NV12_SCALE_INDEX,
-    NV16_TO_NV16_SCALE_INDEX,
-    YUYV_TO_NV12_SCALE_INDEX,
-    NV16_TO_NV12_SCALE_INDEX,
-
-    RGB_WARP_INDEX,
-    NV12_TO_NV12_WARP_INDEX,
-    YUYV_TO_YUYV_WARP_INDEX,
-    RGB_SCALE_WARP_INDEX,
-    NV12_TO_RGB_SCALE_WARP_INDEX,
-    YUYV_TO_RGB_SCALE_WARP_INDEX,
-
-    SCALE_KERNEL_BEGIN_INDEX = NV12_TO_RGB_SCALE_INDEX,
-    SCALE_KERNEL_END_INDEX = NV16_TO_NV12_SCALE_INDEX,
-
-};
-
-typedef struct{
-	int width;//right-left
-	int height;
-	int left;
-	int right;
-	int top;
-	int bottom;
-	int stride;
-}BufInfo;
+#include "ocl_kernel_info.h"
 
 typedef struct {
     int stride;
@@ -77,7 +27,8 @@ typedef struct{
     int height;
     int src_stride;
     int dst_stride;
-    int ext[2];
+    int interlace;
+    int range_color;
     int src_width;
     int src_height;
     int dst_width;
@@ -87,6 +38,7 @@ typedef struct{
     WarpInfo warp_info;
     BufInfo src_info;
     BufInfo dst_info;
+    int rotate;
 }ImxOclParam;
 
 typedef CL_API_ENTRY cl_mem
@@ -103,7 +55,7 @@ typedef struct{
     cl_device_id device;
     cl_command_queue commandQueue;
     cl_program program;
-    cl_kernel * kernel;
+    cl_kernel *kernel;
     int kernel_num;
 
     cl_mem memObject[OCL_PORT_TYPE_TOTAL][OCL_MAX_PLANE_NUM];
@@ -112,6 +64,7 @@ typedef struct{
     pthread_mutex_t mutex;
 
     ImxOclParam param;
+    ImxOclKernelInfo info;
     bool param_set;
     bool profile_event;
     OCL_MEMORY_TYPE out_buf_type;
@@ -144,10 +97,13 @@ OCL_RESULT Read(ImxOcl* ocl, const char* file_name, char** out, int * len);
 
 OCL_RESULT CreateOpenCL(ImxOcl** ocl, bool profile_event, const char *bin, const char *src, const char *src2);
 OCL_RESULT CreateKernel(ImxOcl* ocl, const ImxOclKernel * table, int num);
+OCL_RESULT CreateKernelIndex(ImxOcl* ocl, const char * name);
 OCL_RESULT ReleaseOpenCL(ImxOcl* ocl);
 OCL_RESULT SetOpenCLParam(ImxOcl* ocl, ImxOclParam * param);
 OCL_RESULT OpenCLConvert(ImxOcl* ocl, OCL_BUFFER* in_buf, OCL_BUFFER* out_buf);
 OCL_RESULT GetRunTime(ImxOcl* ocl, int * run_time, int * kernel_time);
 OCL_RESULT SetCoordinateParam(ImxOcl* ocl, OCL_BUFFER* buf);
+OCL_RESULT UpdateKernelInfo(ImxOcl* ocl);
+OCL_RESULT CreateProgramForOneKernel(ImxOcl* ocl, char * kernel);
 
 #endif//IMX_OCL_H

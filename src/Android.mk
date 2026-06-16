@@ -11,6 +11,7 @@ LOCAL_SRC_FILES := ocl_converter.c \
 	ocl.c \
 	ocl_converter_utils.c \
 	ocl_allocator_dmabuf.c \
+	ocl_kernel_info.c \
 	ocl_allocator.c
 
 LOCAL_C_INCLUDES += \
