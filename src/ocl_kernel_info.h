@@ -21,7 +21,7 @@ enum {
     YUYV_TO_RGB_INDEX,
     I420_TO_RGB_INDEX,
     RGBA_TO_RGB_INDEX,
-    BGR_TO_RGB_INDEX,
+    BGR_TO_RGB_INDEX, //10
     SBGGR10_TO_RGB_INDEX,
     SBGGR10_TO_NV12_INDEX,
     NV12_TO_NV12_INDEX,//copy
@@ -29,11 +29,11 @@ enum {
     NV16_COPY_INDEX,//copy
     NV16_TO_NV12_INDEX,
 
-    YUV_TO_RGB_SCALE_INDEX,//for scale index 12
-    RGB_TO_RGB_SCALE_INDEX,//for scale index 13
+    YUV_TO_RGB_SCALE_INDEX,//for scale index 17
+    RGB_TO_RGB_SCALE_INDEX,//for scale index 18
     YUYV_TO_YUYV_SCALE2_INDEX,
-    YUV_TO_YUV_SCALE_INDEX,//for scale index 15
-    RGB_TO_YUV_SCALE_INDEX,//for scale index 16
+    YUV_TO_YUV_SCALE_INDEX,//for scale index 20
+    RGB_TO_YUV_SCALE_INDEX,//for scale index 21
     RGB_WARP_INDEX,
     NV12_TO_NV12_WARP_INDEX,
     YUYV_TO_YUYV_WARP_INDEX,

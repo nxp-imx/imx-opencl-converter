@@ -575,10 +575,6 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
         case RGB_TO_RGB_SCALE_INDEX:
         case RGB_TO_YUV_SCALE_INDEX:
         {
-            //display area is smaller than destination buffer.
-            //work range equal to buffer width and height
-            width = out_fmt->width;
-            height = out_fmt->height;
             out->range_color = GetKernelColorAndRangeParam(in_fmt);
             out->width = width;
             out->height = height;
