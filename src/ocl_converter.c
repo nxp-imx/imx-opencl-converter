@@ -530,14 +530,14 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
         {
             //8 pixel each time, 4 in first column, 4 in second column
             out->width = (width+3)/4;
-            out->height = (height+1)/2;
+            out->height = height/2;
             out->range_color = GetKernelColorAndRangeParam(in_fmt);
             break;
         }
         case YUYV_TO_RGB_INDEX:{
             //read 2 lines in one workitem
             out->width = (width+3)/4;
-            out->height = (height+1)/2;
+            out->height = height/2;
             out->range_color = GetKernelColorAndRangeParam(in_fmt);
             break;
         }
@@ -546,7 +546,7 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
         case SBGGR10_TO_RGB_INDEX:
         {
             out->width = (width+3)/4;
-            out->height = (height+1)/2;
+            out->height = height/2;
             break;
         }
         case NV12_TO_NV12_INDEX:{
@@ -578,9 +578,8 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
             out->range_color = GetKernelColorAndRangeParam(in_fmt);
             out->width = width;
             out->height = height;
-            if(out->kernel_index == YUV_TO_YUV_SCALE_INDEX){
-                out->width = (out->width+1)/2;
-            }else if(out->kernel_index == RGB_TO_YUV_SCALE_INDEX){
+            if(out->kernel_index == YUV_TO_YUV_SCALE_INDEX
+                || out->kernel_index == RGB_TO_YUV_SCALE_INDEX){
                 out->width = (out->width+1)/2;
             }
             break;
@@ -588,7 +587,7 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
         case YUYV_TO_YUYV_SCALE2_INDEX:{
             //for yuyv to yuyv, 8 pixels with one kernel calls
             out->width = (width+7)/8;
-            out->height = height;
+            out->height = (height+1)/2;
             break;
         }
         case RGB_WARP_INDEX:{
