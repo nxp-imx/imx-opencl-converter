@@ -143,7 +143,6 @@ static const OCL_PIXEL_FORMAT g_opencl_input_format[]={
     OCL_FORMAT_NV12,//plane 2
     OCL_FORMAT_NV12_TILED,//plane 2
     OCL_FORMAT_NV21,//plane 2
-    OCL_FORMAT_NV15,//plane 2
     OCL_FORMAT_NV15_TILED,//plane 2
     OCL_FORMAT_I422,//plane 3
     OCL_FORMAT_I444,//plane 3
@@ -152,7 +151,6 @@ static const OCL_PIXEL_FORMAT g_opencl_input_format[]={
     OCL_FORMAT_VYUY,//plane 1
     OCL_FORMAT_NV16,//plane 2
     OCL_FORMAT_NV61,//plane 2
-    OCL_FORMAT_P010,//plane 2
 };
 static const OCL_PIXEL_FORMAT g_opencl_output_format[]={
     OCL_FORMAT_RGBA8888,
@@ -196,26 +194,6 @@ static const OCL_PIXEL_FORMAT_GROUP g_opencl_dewarp_map[]={
     {OCL_FORMAT_YUYV,       OCL_FORMAT_RGB888, OCL_MAP_WARP_DOWNSCALE}
 };
 #endif
-
-static const OCL_PIXEL_FORMAT_GROUP g_opencl_converter_map[]={
-    {OCL_FORMAT_RGBA8888,   OCL_FORMAT_NV12, OCL_MAP_CSC},
-    {OCL_FORMAT_RGBX8888,   OCL_FORMAT_NV12, OCL_MAP_CSC},
-    {OCL_FORMAT_NV12,       OCL_FORMAT_NV12, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
-    {OCL_FORMAT_NV12_TILED, OCL_FORMAT_NV12, OCL_MAP_CSC},
-    {OCL_FORMAT_NV15_TILED, OCL_FORMAT_NV12, OCL_MAP_CSC},
-    {OCL_FORMAT_RGBA8888,   OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
-    {OCL_FORMAT_RGBX8888,   OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
-    {OCL_FORMAT_NV12,       OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
-    {OCL_FORMAT_YUYV,       OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
-    {OCL_FORMAT_I420,       OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
-    {OCL_FORMAT_I420,       OCL_FORMAT_NV12, OCL_MAP_CSC},
-    {OCL_FORMAT_YUYV,       OCL_FORMAT_NV12, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
-    {OCL_FORMAT_BGR888,     OCL_FORMAT_NV12, OCL_MAP_CSC},
-    {OCL_FORMAT_BGR888,     OCL_FORMAT_RGB888, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE},
-    {OCL_FORMAT_YUYV,       OCL_FORMAT_YUYV, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE},
-    {OCL_FORMAT_NV16,       OCL_FORMAT_NV16, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE},
-    {OCL_FORMAT_NV16,       OCL_FORMAT_NV12, OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE | OCL_MAP_ROTATE}
-};
 
 static bool isFormatSupported(bool input, OCL_PIXEL_FORMAT format){
 
@@ -755,16 +733,7 @@ OCL_RESULT OCL_QuerySupportFormat(OCL_PORT port, int * num_of_fmt, OCL_PIXEL_FOR
 
     return OCL_SUCCESS;
 };
-OCL_RESULT OCL_QuerySupportMap(int * num_of_group, OCL_PIXEL_FORMAT_GROUP ** fmt_group){
 
-    if(!num_of_group || !fmt_group)
-        return OCL_BAD_PARAM;
-
-    *num_of_group = sizeof(g_opencl_converter_map)/sizeof(OCL_PIXEL_FORMAT_GROUP);
-    *fmt_group = (OCL_PIXEL_FORMAT_GROUP *)&g_opencl_converter_map[0];
-
-    return OCL_SUCCESS;
-};
 OCL_RESULT OCL_QueryAlignmentInfo(OCL_ALIGN_FLAG flag, OCL_ALIGN_INFO * out){
 
     if(!out)
@@ -1177,7 +1146,6 @@ OCL_RESULT OCL_QuerySupportWarpMap(int * num_of_group, OCL_PIXEL_FORMAT_GROUP **
 OCL_RESULT OCL_CheckConversion (OCL_OPCODE_TYPE opcode, OCL_FORMAT *src_fmt, OCL_FORMAT *dst_fmt)
 {
     int i, src_w, src_h, dst_w, dst_h;
-    OCL_PIXEL_FORMAT_GROUP *p_map = 0;
     int map_num = 0;
     unsigned int map_flag = OCL_MAP_NULL;
     OCL_RESULT ret = OCL_SUCCESS;
@@ -1192,30 +1160,41 @@ OCL_RESULT OCL_CheckConversion (OCL_OPCODE_TYPE opcode, OCL_FORMAT *src_fmt, OCL
 
     switch (opcode) {
         case OCL_OPCODE_CSC: {
-            /* tile format has alignment requirements
-             * and does not support downscale.
-             */
+
+            if (!isFormatSupported(true, src_fmt->format)) {
+                ret = OCL_INVALID_OPS;
+                break;
+            }
+
+            if (!isFormatSupported(false, dst_fmt->format)) {
+                ret = OCL_INVALID_OPS;
+                break;
+            }
+            /* support CSC, downscale and rotate when src/dst format supported */
+            /* tile format only support to NV12, do not convert to other format*/
             if (src_fmt->format == OCL_FORMAT_NV12_TILED
                 || src_fmt->format == OCL_FORMAT_NV15_TILED) {
-                map_flag = OCL_MAP_CSC;
-            } else {
-                if (!src_w || !src_h || !dst_w || !dst_h) {
-                    /* Select two maps if no valid width or height */
-                    map_flag = OCL_MAP_CSC | OCL_MAP_CSC_DOWNSCALE;
-                } else if (src_w != dst_w || src_h != dst_h) {
-                    map_flag = OCL_MAP_CSC_DOWNSCALE;
-                } else {
-                    map_flag = OCL_MAP_CSC;
+                if (dst_fmt->format != OCL_FORMAT_NV12) {
+                    ret = OCL_INVALID_OPS;
+                    break;
+                }
+
+                if (!src_w || !src_h || !dst_w || !dst_h || src_w != dst_w || src_h != dst_h) {
+                    ret = OCL_INVALID_OPS;
+                    break;
+                }
+
+                if(src_fmt->rotate != OCL_ROTATE_0) {
+                    ret = OCL_INVALID_OPS;
+                    break;
                 }
             }
-            //walk around
-            if(map_flag & OCL_MAP_CSC || map_flag & OCL_MAP_CSC_DOWNSCALE){
-                return OCL_SUCCESS;
-            }
-            //ret = OCL_QuerySupportMap (&map_num, &p_map);
+
             break;
         }
         case OCL_OPCODE_WARP: {
+            OCL_PIXEL_FORMAT_GROUP *p_map = 0;
+
             if (!src_w || !src_h || !dst_w || !dst_h) {
                 /* Select two maps if no valid width or height */
                 map_flag = OCL_MAP_WARP | OCL_MAP_WARP_DOWNSCALE;
@@ -1225,6 +1204,23 @@ OCL_RESULT OCL_CheckConversion (OCL_OPCODE_TYPE opcode, OCL_FORMAT *src_fmt, OCL
                 map_flag = OCL_MAP_WARP;
             }
             ret = OCL_QuerySupportWarpMap (&map_num, &p_map);
+
+            if (ret == OCL_SUCCESS) {
+                AMSG ("opcode: %d, src:%dx%d, dst:%dx%d, map flag: %d\n",
+                    opcode, src_w, src_h, dst_w, dst_h, map_flag);
+
+                i = 0;
+                while (p_map && i < map_num) {
+                    if (p_map->input_format == src_fmt->format
+                            && p_map->output_format == dst_fmt->format
+                            && (p_map->map_flag & map_flag)) {
+                        return ret;
+                    }
+                    i++;
+                    p_map++;
+                }
+                ret = OCL_FAIL;
+            }
             break;
         }
         default: {
@@ -1232,23 +1228,6 @@ OCL_RESULT OCL_CheckConversion (OCL_OPCODE_TYPE opcode, OCL_FORMAT *src_fmt, OCL
             ret = OCL_BAD_PARAM;
             break;
         }
-    }
-
-    if (ret == OCL_SUCCESS) {
-        AMSG ("opcode: %d, src:%dx%d, dst:%dx%d, map flag: %d\n",
-            opcode, src_w, src_h, dst_w, dst_h, map_flag);
-
-        i = 0;
-        while (p_map && i < map_num) {
-            if (p_map->input_format == src_fmt->format
-                    && p_map->output_format == dst_fmt->format
-                    && (p_map->map_flag & map_flag)) {
-                return ret;
-            }
-            i++;
-            p_map++;
-        }
-        ret = OCL_FAIL;
     }
 
     return ret;

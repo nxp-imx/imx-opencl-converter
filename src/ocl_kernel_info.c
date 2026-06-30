@@ -1151,22 +1151,22 @@ OCL_RESULT GetRotateSrcCoordinate(int rotate, char * out){
     strcat(out, get_src_coordinate_float);
 
     switch(rotate){
-        case 0: // No rotation
+        case OCL_ROTATE_0: // No rotation
             strcat(out, get_src_coordinate_float_rotate_0);
             break;
-        case 1: // 90 degree rotation
+        case OCL_ROTATE_90: // 90 degree rotation
             strcat(out, get_src_coordinate_float_rotate_1);
             break;
-        case 2: // 180 degree rotation
+        case OCL_ROTATE_180: // 180 degree rotation
             strcat(out, get_src_coordinate_float_rotate_2);
             break;
-        case 3: // 270 degree rotation
+        case OCL_ROTATE_270: // 270 degree rotation
             strcat(out, get_src_coordinate_float_rotate_3);
             break;
-        case 4: // 
+        case OCL_ROTATE_HFLIP:
             strcat(out, get_src_coordinate_float_rotate_4);
             break;
-        case 5:
+        case OCL_ROTATE_VFLIP:
             strcat(out, get_src_coordinate_float_rotate_5);
             break;
         default:// no rotate

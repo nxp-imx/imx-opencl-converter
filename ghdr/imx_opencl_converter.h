@@ -11,13 +11,13 @@
 * This is the head file of opencl conversion library, it provide function to convert 
 * video buffer format. Support both cpu virtual buffer address and cma physical buffer address.
 * Supported conversion:
-* NV12TILE to NV12. Including deinterlace, full range to limited range.
-* NV12 to NV12. Including deinterlace, full range to limited range.
-* RGBA32 to NV12. Support output buffer of BT601 and BT709, limited and full range.
-* NV12 to RGB24. Support input buffer of BT601 and BT709, limited and full range.
-* YUYV to RGB24. Support input buffer of BT601 and BT709, limited and full range.
-* NV15TILE_TO_NV12.
-* RGBA32 to RGB24.
+* All generic RGB/YUV 8-bit input formats to all output formats with CSC, downscale
+* and rotation support. Colorspace (BT601/BT709) and range (limited/full) are
+* configurable for both input and output.
+* Special tiled format conversions (CSC only):
+* NV12_TILED to NV12. Including deinterlace, full range to limited range.
+* NV15_TILED to NV12.
+*
 *
 * width and height should be alignment to 4 bytes when convert from RGBA32 to NV12.
 * or convert from NV12/YUYV to RGB24 format.
@@ -262,18 +262,6 @@ const char* OCL_QueryVersion();
  * @return value in OCL_RESULT.
  */ 
 OCL_RESULT OCL_QuerySupportFormat(OCL_PORT port, int * num_of_fmt, OCL_PIXEL_FORMAT ** fmt);
-
-/**
- * Function to get the map of all supported convertible groups
- * Before user call OCL_Open(), user can query all the groups to see if
- * the pixel format of input and output buffer can meets their requirements.
- * Then decice whether to use this library to do format conversion.
- *
- * @param num_of_group [out] number of supported pixel format groups.
- * @param fmt_group [out] pointer to convertible group array which contain input and output formats.
- * @return value in OCL_RESULT.
- */
-OCL_RESULT OCL_QuerySupportMap(int * num_of_group, OCL_PIXEL_FORMAT_GROUP ** fmt_group);
 
 /**
  * Function to get the warp map of all supported convertible groups
