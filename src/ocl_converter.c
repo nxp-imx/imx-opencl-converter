@@ -17,7 +17,7 @@
 
 #define SEPARATOR " "
 
-#define BASELINE_SHORT_NAME "OpenCL_Process 0.13.0"
+#define BASELINE_SHORT_NAME "OpenCL_Process 1.0.0"
 
 #if defined(__WINCE)
 #define OS_NAME "_WINCE"
