@@ -45,6 +45,7 @@ typedef enum ocl_pixel_format{
     OCL_FORMAT_GBR888,
     OCL_FORMAT_RGB565,
     OCL_FORMAT_SBGGR10,
+    OCL_FORMAT_RGBP888,
     OCL_FORMAT_RGB_END,
 
     OCL_FORMAT_YUV_START,
@@ -114,6 +115,11 @@ typedef enum ocl_rotate{
     OCL_ROTATE_VFLIP,   /* Vertical flip: mirror top-bottom around horizontal axis */
 }OCL_ROTATE;
 
+typedef enum ocl_method {
+    OCL_METHOD_NULL = 0,
+    OCL_METHOD_UINT8_TO_INT8 = 1,
+}OCL_METHOD;
+
 typedef struct ocl_format{
     OCL_PIXEL_FORMAT format;
     int width;
@@ -132,7 +138,10 @@ typedef struct ocl_format{
                             * Use OCL_ROTATE_0 for no rotation. When rotation is set, the
                             * converter selects a scale kernel path that applies the
                             * transform during conversion. */
-    int reserved[3];
+    unsigned int padding_value; /* Background color value which is used to fill pixels
+                                 * outside the crop region for RGB888/RGBP888 output.
+                                 * The byte layout of padding value can be 0x00RRGGBB. */
+    int reserved[2];
 }OCL_FORMAT;
 
 typedef struct ocl_buffer_plane{
@@ -193,6 +202,7 @@ typedef enum ocl_param_index{
     OCL_PARAM_INDEX_FORMAT_PLANE_INFO,
     OCL_PARAM_INDEX_ALIGN_INFO,
     OCL_PARAM_INDEX_WARP_PARAM,
+    OCL_PARAM_INDEX_METHOD,
 }OCL_PARAM_INDEX;
 
 typedef enum {

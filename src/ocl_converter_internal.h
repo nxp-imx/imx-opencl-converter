@@ -24,6 +24,7 @@ typedef struct{
     int in_plane_size[OCL_MAX_PLANE_NUM];
     int out_plane_size[OCL_MAX_PLANE_NUM];
     OCL_WARP_PARAM warp_param;
+    OCL_METHOD ocl_method;
 }OCLInstance;
 
 #ifdef __cplusplus

@@ -11,6 +11,9 @@
 #define Align(ptr,align)    (((int)(ptr)+(align)-1)/(align)*(align))
 
 int GetPlaneCount(enum ocl_pixel_format format){
+    if(format == OCL_FORMAT_RGBP888)
+        return 3;
+
     if(isRGBFormat(format))
         return 1;
 
@@ -52,6 +55,9 @@ int GetFormatBpp(enum ocl_pixel_format format, int plane){
         case OCL_FORMAT_XBGR8888:
         case OCL_FORMAT_ABGR8888:
             return 32;
+        case OCL_FORMAT_RGBP888:
+            /* each plane is 8 bits per pixel */
+            return 8;
         case OCL_FORMAT_RGB888:
         case OCL_FORMAT_BGR888:
         case OCL_FORMAT_GBR888:

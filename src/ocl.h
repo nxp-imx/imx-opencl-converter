@@ -39,6 +39,8 @@ typedef struct{
     BufInfo src_info;
     BufInfo dst_info;
     int rotate;
+    OCL_METHOD ocl_method;
+    unsigned int padding_value;
 }ImxOclParam;
 
 typedef CL_API_ENTRY cl_mem

@@ -135,6 +135,12 @@ static const test_param test_param_table[]={
     {"bg10_1080p.yuv",                          "91.yuv", OCL_FORMAT_SBGGR10, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
     {"bg10_1080p.yuv",                          "92.yuv", OCL_FORMAT_SBGGR10, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},
     {"bg10_1080p.yuv",                          "93.yuv", OCL_FORMAT_SBGGR10, OCL_FORMAT_YUYV, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "94.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_yuyv_bt709_limited.yuv",            "95.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},//bt709 limited
+    {"1080p_rgbx_32.raw",                       "96.yuv", OCL_FORMAT_RGBX8888, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_nv12_bt601_limited.yuv",            "97.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 400, 400, 0, 0, 0, 0},
+    {"1080p_yuyv_bt709_limited.yuv",            "98.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 400, 400, 0, 0, 3, 0},//bt709 limited
+    {"1080p_rgbx_32.raw",                       "99.yuv", OCL_FORMAT_RGBX8888, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 400, 400, 0, 0, 0, 0},//bt601 limited
 #ifdef OCL_VENDOR_ARM
     {"ox03c_1920_1282_bgrx_32.raw",             "200.yuv", OCL_FORMAT_BGRX8888, OCL_FORMAT_BGRX8888, 1920, 1282, 1920, 1282, 0, 0, 1920, 1282, 0, 0, 0, 1},
     {"ox03c_1920_1282_bgr_24.raw",              "201.yuv", OCL_FORMAT_BGR888, OCL_FORMAT_BGR888, 1920, 1282, 1920, 1282, 0, 0, 1920, 1282, 0, 0, 0, 1},

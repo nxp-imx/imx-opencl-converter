@@ -382,6 +382,7 @@ static const char BufferInfoHeader[] = {
 "#define DST_TOP %d\n"
 "#define DST_BOTTOM %d\n"
 "#define DST_STRIDE %d\n"
+"#define PADDING %u\n"
 };
 
 OCL_RESULT AddBufferInfoMacro(ImxOclKernelInfo* info, char * out){
@@ -401,7 +402,7 @@ OCL_RESULT AddBufferInfoMacro(ImxOclKernelInfo* info, char * out){
          info->dst_info.right - info->dst_info.left, info->dst_info.bottom - info->dst_info.top,
          info->dst_info.left, info->dst_info.right,
          info->dst_info.top, info->dst_info.bottom,
-         info->dst_info.stride);
+         info->dst_info.stride, info->padding_value);
 
     memcpy(out, tmp_struct, MAX_STRUCT);
     AMSG("AddBufferInfoMacro success");
@@ -848,6 +849,9 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
                     strcat(info->body, call_get_scale_data_from_4_coordinates_func);
                 }
             }
+
+            if(OCL_SUCCESS != AddOclMethod(info, info->body))
+                return OCL_FAIL;
 
             if(OCL_SUCCESS != StoreDstData(info->out_fmt, 1, info->body))
                 return OCL_FAIL;
@@ -1302,6 +1306,17 @@ static const char write_invisible_pixel_nv16[] = {
     "out_2[dst_2_idx] = 128;\n"
     "out_2[dst_2_idx+1] = 128;\n"
 };
+static const char write_invisible_pixel_rgb[] = {
+    "dst_idx *= 3;\n"
+    "out[dst_idx] = (PADDING >> 16) & 0xFF;\n"
+    "out[dst_idx + 1] = (PADDING >> 8) & 0xFF;\n"
+    "out[dst_idx + 2] = PADDING & 0xFF;\n"
+};
+static const char write_invisible_pixel_rgbp[] = {
+    "out[dst_idx] = (PADDING >> 16) & 0xFF;\n"
+    "out_2[dst_idx + out_2_offset] = (PADDING >> 8) & 0xFF;\n"
+    "out_3[dst_idx + out_3_offset] = PADDING & 0xFF;\n"
+};
 static const char add_invisible_pixel_func_end[] = {
     "return;\n"
     "}\n"
@@ -1328,8 +1343,35 @@ OCL_RESULT AddInvisiblePixel(ImxOclKernelInfo* info, char * out){
         strcat(out, write_invisible_pixel_nv16);
     }else if(info->out_fmt == OCL_FORMAT_YUYV){
         strcat(out, write_invisible_pixel_yuyv);
+    }else if (info->out_fmt == OCL_FORMAT_RGB888){
+        strcat(out, write_invisible_pixel_rgb);
+    }else if (info->out_fmt == OCL_FORMAT_RGBP888){
+        strcat(out, write_invisible_pixel_rgbp);
     }
     strcat(out, add_invisible_pixel_func_end);
+    return OCL_SUCCESS;
+}
+
+static const char uint8_to_int8_method[] = {
+    "dst_bytes ^= (uchar3)0x80;\n"
+};
+
+OCL_RESULT AddOclMethod(ImxOclKernelInfo* info, char * out){
+    if(!info || !out)
+        return OCL_BAD_PARAM;
+
+    /* This method is applied for machine learning */
+    if(info->ocl_method == OCL_METHOD_UINT8_TO_INT8) {
+        if(info->out_fmt != OCL_FORMAT_RGBP888 &&
+            info->out_fmt != OCL_FORMAT_RGB888) {
+            AMSG("AddOclMethod: UINT8_TO_INT8 not supported for fmt %d\n", info->out_fmt);
+            return OCL_BAD_PARAM;
+        }
+
+        strcat(out, uint8_to_int8_method);
+    }
+
+    //Add more method here
     return OCL_SUCCESS;
 }
 
@@ -1581,6 +1623,9 @@ static const char get_dst_idx[] = {
 static const char update_dst_idx_bytes[] = {
     "dst_idx *= %d;\n"
 };
+static const char get_dst_2_idx[] = {
+    "int dst_2_idx = dst_idx;\n"
+};
 static const char get_dst_2_idx_nv12[] = {
     "int dst_2_idx = mad24(dst_y/2, DST_STRIDE, dst_x);\n"
 };
@@ -1675,6 +1720,9 @@ OCL_RESULT GetDstDataIndexNoCrop(OCL_PIXEL_FORMAT out_fmt, int out_plane_num, in
             strcat(out, get_dst_3_idx);
         } else if (out_fmt == OCL_FORMAT_I444){
             strcat(out, get_dst_2_idx_nv16);
+            strcat(out, get_dst_3_idx);
+        } else if (out_fmt == OCL_FORMAT_RGBP888){
+            strcat(out, get_dst_2_idx);
             strcat(out, get_dst_3_idx);
         }
     }
@@ -2200,6 +2248,12 @@ static const char store_gbr_data[] = {
     "uchar3 dst_bytes_r = dst_bytes.s120;\n"
     "vstore3(dst_bytes_r, 0, out + dst_idx);\n"
 };
+static const char store_rgbp_data[] = {
+    "out[dst_idx] = dst_bytes.x;\n"
+    "out_2[dst_idx + out_2_offset] = dst_bytes.y;\n"
+    "out_3[dst_idx + out_3_offset] = dst_bytes.z;\n"
+};
+
 static const char store_xrgb_data[] = {
     "vstore3(dst_bytes, 0, out + dst_idx + 1);\n"
 };
@@ -2394,6 +2448,9 @@ OCL_RESULT StoreDstData(OCL_PIXEL_FORMAT out_fmt, int cnt, char * out){
             case OCL_FORMAT_XBGR8888:
             case OCL_FORMAT_ABGR8888:
                 strcat(out, store_xbgr_data);
+                break;
+            case OCL_FORMAT_RGBP888:
+                strcat(out, store_rgbp_data);
                 break;
             default:
                 break;

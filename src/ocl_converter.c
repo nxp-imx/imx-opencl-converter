@@ -164,6 +164,7 @@ static const OCL_PIXEL_FORMAT g_opencl_output_format[]={
     OCL_FORMAT_RGB888,
     OCL_FORMAT_BGR888,
     OCL_FORMAT_GBR888,
+    OCL_FORMAT_RGBP888,//plane 3
     OCL_FORMAT_I420,//plane 3
     OCL_FORMAT_YV12,//plane 3
     OCL_FORMAT_NV12,//plane 2
@@ -483,6 +484,7 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
     out->src_stride = in_fmt->stride;
     out->dst_stride = out_fmt->stride;
 	out->rotate = in_fmt->rotate;
+    out->padding_value = out_fmt->padding_value;
     out->in_fmt = in_fmt->format;
     out->out_fmt = out_fmt->format;
 
@@ -954,7 +956,7 @@ OCL_RESULT OCL_SetParam(OCL_HANDLE handle, OCL_PARAM_INDEX index, void * param){
             CalculateBufSize(ins, false, out_fmt);
 
             if(in_fmt->format > 0  && out_fmt->format){
-                ImxOclParam ocl_param;
+                ImxOclParam ocl_param = {0};
                 kernel_index = GetKernelIndex(&ins->in_fmt, &ins->out_fmt);
 
                 if (ins->warp_param.enable) {
@@ -965,6 +967,11 @@ OCL_RESULT OCL_SetParam(OCL_HANDLE handle, OCL_PARAM_INDEX index, void * param){
                         break;
                     }
                 }
+
+                /* Set method which is used to check
+                 * and generate kernel function
+                 */
+                ocl_param.ocl_method = ins->ocl_method;
 
                 if(kernel_index < 0 || kernel_index >= TEST_INDEX){
                     ret = OCL_INVALID_OPS;
@@ -1074,6 +1081,20 @@ OCL_RESULT OCL_SetParam(OCL_HANDLE handle, OCL_PARAM_INDEX index, void * param){
 
             AMSG("warp flag: %d, warp buffer: %dx%d, ret: %d\n",
                 warp_param->enable, warp_param->width, warp_param->height, ret);
+            break;
+        }
+        case OCL_PARAM_INDEX_METHOD: {
+            OCL_METHOD ocl_method = *((OCL_METHOD*)param);
+
+            if (ocl_method != OCL_METHOD_NULL &&
+                ocl_method != OCL_METHOD_UINT8_TO_INT8) {
+                ret = OCL_BAD_PARAM;
+                break;
+            }
+
+            ins->ocl_method = ocl_method;
+            ret = OCL_SUCCESS;
+            AMSG("ocl method: %d\n", ins->ocl_method);
             break;
         }
         default:

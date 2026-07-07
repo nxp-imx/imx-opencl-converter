@@ -91,6 +91,8 @@ typedef struct{
     bool swap_in_uv;
     BufInfo src_info;
     BufInfo dst_info;
+    OCL_METHOD ocl_method;
+    unsigned int padding_value;
 }ImxOclKernelInfo;
 
 OCL_RESULT PrepareKernelInfo(ImxOclKernelInfo* info);
@@ -104,6 +106,7 @@ OCL_RESULT CallGetRotateSrcCoordinateFunc(char * out);
 OCL_RESULT AddWorkgroupIndex(ImxOclKernelInfo* info, char * out);
 OCL_RESULT UpdateIndexCrop(char * out);
 OCL_RESULT AddInvisiblePixel(ImxOclKernelInfo* info, char * out);
+OCL_RESULT AddOclMethod(ImxOclKernelInfo* info, char * out);
 
 OCL_RESULT LoadYUV2RGBMatrix(int range_color, char * out);
 OCL_RESULT LoadRGB2YUVMatrix(int range_color, char * out);

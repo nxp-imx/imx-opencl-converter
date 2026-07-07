@@ -1275,6 +1275,8 @@ OCL_RESULT UpdateKernelInfo(ImxOcl* ocl){
 
     ocl->info.range_color = ocl->param.range_color;
     ocl->info.rotate = ocl->param.rotate;
+    ocl->info.ocl_method = ocl->param.ocl_method;
+    ocl->info.padding_value = ocl->param.padding_value;
 
     ocl->info.in_fmt = ocl->param.in_fmt;
     ocl->info.out_fmt = ocl->param.out_fmt;
