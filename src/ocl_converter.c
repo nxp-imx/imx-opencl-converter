@@ -970,12 +970,30 @@ OCL_RESULT OCL_SetParam(OCL_HANDLE handle, OCL_PARAM_INDEX index, void * param){
                     break;
                 }
 
+                ImxOclKernelInfo info_before = ins->ocl->info;
+
                 ret = UpdateKernelInfo(ins->ocl);
                 if(ret){
                     break;
                 }
 
                 ImxOclKernelInfo * info = &ins->ocl->info;
+
+                // Detect if any kernel-generation-related field changed
+                bool info_changed =
+                    (info->range_color != info_before.range_color) ||
+                    (info->rotate      != info_before.rotate)      ||
+                    (info->deinterlace != info_before.deinterlace) ||
+                    (info->in_fmt      != info_before.in_fmt)      ||
+                    (info->out_fmt     != info_before.out_fmt)     ||
+                    (memcmp(&info->src_info, &info_before.src_info, sizeof(BufInfo)) != 0) ||
+                    (memcmp(&info->dst_info, &info_before.dst_info, sizeof(BufInfo)) != 0);
+
+                // Reset state when compiled parameters are no longer valid
+                if(info->state == 1 && info_changed){
+                    AMSG("OCL_SetParam info changed, reset state to regenerate kernel\n");
+                    info->state = 0;
+                }
 
                 if(0 == info->state){
                     if(!info->all){
@@ -985,7 +1003,8 @@ OCL_RESULT OCL_SetParam(OCL_HANDLE handle, OCL_PARAM_INDEX index, void * param){
                         }
                     }
 
-                    if(info->kernel_index != kernel_index) {
+                    // Regenerate kernel if index changed or parameters affecting kernel source changed
+                    if(info->kernel_index != kernel_index || info_changed) {
                         ret = GenerateKernelInfo(kernel_index, info);
                         if(ret || info->all == NULL){
                             if(ret == OCL_SUCCESS)
@@ -1000,6 +1019,7 @@ OCL_RESULT OCL_SetParam(OCL_HANDLE handle, OCL_PARAM_INDEX index, void * param){
                             ins->ocl->program = NULL;
                         }
 
+                        AMSG("CreateProgramForOneKernel\n");
                         ret = CreateProgramForOneKernel(ins->ocl, info->all);
                         if(ret){
                             AMSG("OCL_SetParam CreateProgramForOneKernel fail\n");
