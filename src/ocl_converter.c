@@ -421,18 +421,39 @@ static OCL_RESULT ConfigureBufInfo(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, Im
         }
     }
 
-    if(out_fmt->right > out_fmt->left)
-        out->dst_info.width = out_fmt->right - out_fmt->left;
-    else{
+    /* Apply the width and height of the output buffer
+     * which is used to configure global work size to
+     * support filling background color outside crop
+     * region both for YUV and RGB downscale output
+     */
+    if (out->kernel_index >= SCALE_KERNEL_BEGIN_INDEX &&
+        out->kernel_index <= SCALE_KERNEL_END_INDEX &&
+        out->kernel_index != YUYV_TO_YUYV_SCALE2_INDEX) {
         out->dst_info.width = out_fmt->width;
-        out->dst_info.right = out->dst_info.width;
-    }
-
-    if(out_fmt->bottom > out_fmt->top){
-        out->dst_info.height = out_fmt->bottom - out_fmt->top;
-    }else{
         out->dst_info.height = out_fmt->height;
-        out->dst_info.bottom = out->dst_info.height;
+
+        /* Check output crop validity */
+        if(out_fmt->right <= out_fmt->left){
+            out->dst_info.right = out->dst_info.width;
+        }
+
+        if(out_fmt->bottom <= out_fmt->top){
+            out->dst_info.bottom = out->dst_info.height;
+        }
+    } else {
+        if(out_fmt->right > out_fmt->left){
+            out->dst_info.width = out_fmt->right - out_fmt->left;
+        }else{
+            out->dst_info.width = out_fmt->width;
+            out->dst_info.right = out->dst_info.width;
+        }
+
+        if(out_fmt->bottom > out_fmt->top){
+            out->dst_info.height = out_fmt->bottom - out_fmt->top;
+        }else{
+            out->dst_info.height = out_fmt->height;
+            out->dst_info.bottom = out->dst_info.height;
+        }
     }
 
     return OCL_SUCCESS;

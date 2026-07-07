@@ -16,6 +16,10 @@
 #include "ocl_converter_utils.h"
 
 
+static const char call_get_src_coordinate1_func[] = {
+    "float2 coords = get_src_coordinate(x - DST_LEFT, y - DST_TOP);\n"
+};
+
 static const char call_get_src_coordinate2_func[] = {
     "float2 coords = get_src_coordinate(x - DST_LEFT, y - DST_TOP);\n"
     "float2 coords2 = get_src_coordinate(x + 1 - DST_LEFT, y - DST_TOP);\n"
@@ -394,7 +398,7 @@ OCL_RESULT AddBufferInfoMacro(ImxOclKernelInfo* info, char * out){
          info->src_info.left, info->src_info.right,
          info->src_info.top, info->src_info.bottom,
          info->src_info.stride, 
-         info->dst_info.width, info->dst_info.height,
+         info->dst_info.right - info->dst_info.left, info->dst_info.bottom - info->dst_info.top,
          info->dst_info.left, info->dst_info.right,
          info->dst_info.top, info->dst_info.bottom,
          info->dst_info.stride);
@@ -801,6 +805,9 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
             else if(info->in_fmt == OCL_FORMAT_VYUY)
                 strcat(info->header, read_yuv_from_vyuy);
 
+            if (OCL_SUCCESS != AddGetSrcCoordinateFunc(info, info->header))
+                return OCL_FAIL;
+
             if(OCL_SUCCESS != SetupKernelFunc(in_plane_num, out_plane_num, info->func))
                 return OCL_FAIL;
 
@@ -808,9 +815,10 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
             if(OCL_SUCCESS != AddWorkgroupIndex(info, info->body))
                 return OCL_FAIL;
 
-            //rotate and crop
-            if(OCL_SUCCESS != GetRotateSrcCoordinate(info->rotate, info->body))
+            if(OCL_SUCCESS != AddInvisiblePixel(info, info->body))
                 return OCL_FAIL;
+
+            strcat(info->body, call_get_src_coordinate1_func);
 
             //scale adjacent 4 coordinates
             strcat(info->body, get_src_adjacent_coordinate_float);
@@ -1282,6 +1290,7 @@ static const char write_invisible_pixel_nv12[] = {
     "}\n"
 };
 static const char write_invisible_pixel_yuyv[] = {
+    "dst_idx *= 2;\n"
     "out[dst_idx] = 0;\n"
     "out[dst_idx + 1] = 128;\n"
     "out[dst_idx + 2] = 0;\n"
@@ -1290,7 +1299,6 @@ static const char write_invisible_pixel_yuyv[] = {
 static const char write_invisible_pixel_nv16[] = {
     "out[dst_idx] = 0;\n"
     "out[dst_idx + 1] = 0;\n"
-    "dst_2_idx += out_2_offset;\n"
     "out_2[dst_2_idx] = 128;\n"
     "out_2[dst_2_idx+1] = 128;\n"
 };
