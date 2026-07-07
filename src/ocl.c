@@ -430,12 +430,15 @@ static OCL_RESULT ReleaseKernel(ImxOcl* ocl){
 
     AMSG("ReleaseKernel kernel_num=%d \n", ocl->kernel_num);
     for(int i = 0; i < ocl->kernel_num; i++) {
-        if (ocl->kernel[i] != 0)
+        if (ocl->kernel[i] != NULL)
             clReleaseKernel(ocl->kernel[i]);
-        ocl->kernel[i] = 0;
+        ocl->kernel[i] = NULL;
     }
 
     free(ocl->kernel);
+    ocl->kernel = NULL;
+    ocl->kernel_num = 0;
+    ocl->kernel_alloc_num = 0;
     return OCL_SUCCESS;
 }
 
@@ -474,28 +477,34 @@ OCL_RESULT CreateKernel(ImxOcl* ocl, const ImxOclKernel * table, int num){
 
     ocl->kernel_num = kernel_count;
     ocl->kernel = kernel_ptr;
-    AMSG("CreateKernelIndex success \n");
+    ocl->kernel_alloc_num = kernel_count + 1;
+    AMSG("CreateKernel success kernel_alloc_num=%d\n", ocl->kernel_alloc_num);
     return OCL_SUCCESS;
 }
-OCL_RESULT CreateKernelIndex(ImxOcl* ocl, const char * name){
+OCL_RESULT CreateDynamicKernel(ImxOcl* ocl, const char * name){
 
     cl_int err = CL_SUCCESS;
 
-    if(!ocl || !name)
+    if(!ocl || !name || ocl->kernel_alloc_num < 1)
         return OCL_BAD_PARAM;
 
-    int index = ocl->kernel_num;
+    int index = ocl->kernel_alloc_num - 1;
+
+    if(ocl->kernel[index] != NULL){
+        clReleaseKernel(ocl->kernel[index]);
+    }
 
     ocl->kernel[index] = clCreateKernel(ocl->program, name, &err);
     if (ocl->kernel[index] == NULL)
     {
         AMSG("clCreateKernel failed err=%d\n",err);
-        ReleaseKernel(ocl);
         return OCL_INVALID_OPS;
     }
-    ocl->kernel_num ++;
 
-    AMSG("CreateKernelIndex success \n");
+    if(ocl->kernel_num < ocl->kernel_alloc_num)
+        ocl->kernel_num++;
+
+    AMSG("CreateDynamicKernel success kernel_num=%d \n", ocl->kernel_num);
     return OCL_SUCCESS;
 }
 static cl_mem_flags GetMemFlags(OCL_PORT port, OCL_MEMORY_TYPE type){

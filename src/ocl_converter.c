@@ -1054,11 +1054,11 @@ OCL_RESULT OCL_SetParam(OCL_HANDLE handle, OCL_PARAM_INDEX index, void * param){
                             break;
                         }
 
-                        ret = CreateKernelIndex(ins->ocl, g_one_kernel_name);
+                        ret = CreateDynamicKernel(ins->ocl, g_one_kernel_name);
                         if(ret){
                             clReleaseProgram(ins->ocl->program);
                             ins->ocl->program = NULL;
-                            AMSG("OCL_SetParam CreateKernel fail\n");
+                            AMSG("OCL_SetParam CreateDynamicKernel fail\n");
                             break;
                         }
                     }

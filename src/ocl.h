@@ -59,7 +59,7 @@ typedef struct{
     cl_program program;
     cl_kernel *kernel;
     int kernel_num;
-
+    int kernel_alloc_num;
     cl_mem memObject[OCL_PORT_TYPE_TOTAL][OCL_MAX_PLANE_NUM];
     cl_mem imageObject[OCL_PORT_TYPE_TOTAL][OCL_MAX_PLANE_NUM];
 
@@ -99,7 +99,7 @@ OCL_RESULT Read(ImxOcl* ocl, const char* file_name, char** out, int * len);
 
 OCL_RESULT CreateOpenCL(ImxOcl** ocl, bool profile_event, const char *bin, const char *src, const char *src2);
 OCL_RESULT CreateKernel(ImxOcl* ocl, const ImxOclKernel * table, int num);
-OCL_RESULT CreateKernelIndex(ImxOcl* ocl, const char * name);
+OCL_RESULT CreateDynamicKernel(ImxOcl* ocl, const char * name);//for dynamic kernel
 OCL_RESULT ReleaseOpenCL(ImxOcl* ocl);
 OCL_RESULT SetOpenCLParam(ImxOcl* ocl, ImxOclParam * param);
 OCL_RESULT OpenCLConvert(ImxOcl* ocl, OCL_BUFFER* in_buf, OCL_BUFFER* out_buf);
