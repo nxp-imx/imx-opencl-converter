@@ -1223,6 +1223,7 @@ OCL_RESULT UpdateKernelInfo(ImxOcl* ocl){
         case RGBA_TO_NV12_INDEX:
         case BGR_TO_NV12_INDEX:
         case SBGGR10_TO_NV12_INDEX:
+        case SBGGR10_TO_YUYV_INDEX:
             ocl->info.read_column = 4;
             ocl->info.read_row = 2;
             ocl->info.rgb_to_yuv = true;

@@ -698,6 +698,7 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
         case RGBA_TO_NV12_INDEX:
         case BGR_TO_NV12_INDEX:
         case SBGGR10_TO_NV12_INDEX:
+        case SBGGR10_TO_YUYV_INDEX://convert to NV12 first, then write data with YUYV format.
         {
 
             if(OCL_SUCCESS != AddBufferInfoMacro(info, info->header_struct))
@@ -2388,6 +2389,19 @@ static const char store_uv_data_16_2_line2[] = {
     "vstore16(data_uv0, 0, out_2 + dst_2_idx.x);\n"
     "vstore16(data_uv1, 0, out_2 + dst_2_idx.y);\n"
 };
+//convert nv12 to yuyv and store
+//data_uv is u/v interleaved and used both rows of yuyv data.
+static const char store_yuyv_data_8_2[] = {
+    "uchar8 data_yuyv0;\n"
+    "data_yuyv0.even = data_y0;\n"
+    "data_yuyv0.odd = data_uv;\n"
+    "uchar8 data_yuyv1;\n"
+    "data_yuyv1.even = data_y1;\n"
+    "data_yuyv1.odd = data_uv;\n"
+    "vstore8(data_yuyv0, 0, out + dst_idx.x);\n"
+    "vstore8(data_yuyv1, 0, out + dst_idx.y);\n"
+};
+
 OCL_RESULT StoreDstData(OCL_PIXEL_FORMAT out_fmt, int cnt, char * out){
     if(!out)
         return OCL_BAD_PARAM;
@@ -2463,12 +2477,16 @@ OCL_RESULT StoreDstData(OCL_PIXEL_FORMAT out_fmt, int cnt, char * out){
             strcat(out, store_y_data_8_2);
             strcat(out, store_uv_data_8_2);
         }else if(out_fmt == OCL_FORMAT_YUYV){
+            //reuse the store_y_data_16_2 for 2 rows of yuyv data
             strcat(out, store_y_data_16_2);
         }
     }else if(cnt == 4){
         if(out_fmt == OCL_FORMAT_NV12){
             strcat(out, store_y_data_4_2);
             strcat(out, store_uv_data_4_2);
+        } else if (out_fmt == OCL_FORMAT_YUYV) {
+            //one plane for yuyv data, write 2 rows in the function
+            strcat(out, store_yuyv_data_8_2);
         }
     }else if(cnt == 16){
         if(out_fmt == OCL_FORMAT_NV12){
@@ -2478,6 +2496,7 @@ OCL_RESULT StoreDstData(OCL_PIXEL_FORMAT out_fmt, int cnt, char * out){
             strcat(out, store_y_data_16_2);
             strcat(out, store_uv_data_16_2_line2);
         }
+        //do not support OCL_FORMAT_YUYV output when cnt is 16
     }
 
     AMSG("StoreDstData fmt=%d, cnt=%d SUCCESS\n", out_fmt, cnt);

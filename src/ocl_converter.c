@@ -309,6 +309,8 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
                 out_index = SBGGR10_TO_RGB_INDEX;
             }else if(out_fmt->format == OCL_FORMAT_NV12){
                 out_index = SBGGR10_TO_NV12_INDEX;
+            }else if(out_fmt->format == OCL_FORMAT_YUYV){
+                out_index = SBGGR10_TO_YUYV_INDEX;
             }
             break;
         }
@@ -504,6 +506,9 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
         case RGBA_TO_NV12_INDEX:
         case BGR_TO_NV12_INDEX:
         case SBGGR10_TO_NV12_INDEX:
+        //convert to NV12 first, then write YUYV data from NV12,
+        //so work group is identical with SBGGR10_TO_NV12_INDEX
+        case SBGGR10_TO_YUYV_INDEX:
         {
             //8 pixel each time, 4 in first row, 4 in second row
             out->width = (width+3)/4;
