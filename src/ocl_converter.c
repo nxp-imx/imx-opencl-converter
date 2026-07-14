@@ -593,7 +593,7 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
         case YUYV_TO_YUYV_SCALE2_INDEX:{
             //for yuyv to yuyv, 8 pixels with one kernel calls
             out->width = (width+7)/8;
-            out->height = (height+1)/2;
+            out->height = height;
             break;
         }
         case RGB_WARP_INDEX:{
