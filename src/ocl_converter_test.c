@@ -38,6 +38,11 @@ typedef struct _test_param {
 }test_param;
 
 #define Align(ptr,align)    (((uint32_t)(ptr)+(align)-1)/(align)*(align))
+#define DST_S_RGB_WIDTH (300)
+#define DST_S_RGB_HEIGHT (300)
+//due to buffer size alignment requirements, YUV resolution is not identical with RGB picture.
+#define DST_S_YUV_WIDTH (320)
+#define DST_S_YUV_HEIGHT (320)
 
 //get 1080p_rgbx_32.raw from gstreamer videotestsrc, file after 1080p_nv12_bt601_limited.yuv was converted from 1080p_rgbx_32.raw
 static const test_param test_param_table[]={
@@ -48,15 +53,15 @@ static const test_param test_param_table[]={
     {"1920x1152_1080p_nv12_10bit_tile.yuv",     "4.yuv", OCL_FORMAT_NV15_TILED, OCL_FORMAT_NV12, 1920, 1152, 2048, 1536, 0, 0, 1920, 1080, 0, 0, 0, 0},
     {"1080p_rgbx_32.raw",                       "5.yuv", OCL_FORMAT_RGBX8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
     {"1080p_rgbx_32.raw",                       "6.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 1, 0, 0},//bt601 full
-    {"1080p_rgbx_32.raw",                       "7.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 320, 180, 1600, 900, 0, 0, 3, 0},//bt709 limited
-    {"1080p_rgbx_32.raw",                       "8.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 320, 180, 1600, 900, 0, 1, 3, 0},//bt709 full 
+    {"1080p_rgbx_32.raw",                       "7.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 320, 180, 1600, 900, 0, 0, 3, 0},//bt709 limited 720p
+    {"1080p_rgbx_32.raw",                       "8.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 320, 180, 1600, 900, 0, 1, 3, 0},//bt709 full 720p
     {"4k_rgba_32.raw",                          "9.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV12, 3840, 2160, 3840, 2160, 0, 0, 3840, 2160, 0, 0, 0, 0},//bt601 limited
     {"3840x2160_I420_bt709_limited.yuv",        "10.yuv", OCL_FORMAT_I420, OCL_FORMAT_NV12, 3840, 2160, 3840, 2160, 0, 0, 3840, 2160, 0, 0, 1, 0},//bt709 limited
     {"1080p_yuyv_bt709_limited.yuv",            "11.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},//bt709 limited
     {"1080p_nv12_bt601_limited.yuv",            "12.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
     {"1080p_nv12_bt601_full.yuv",               "13.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 1, 0, 0},
-    {"1080p_nv12_bt709_limited.yuv",            "14.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 320, 180, 1600, 900, 0, 0, 3, 0},
-    {"1080p_nv12_bt709_full.yuv",               "15.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 320, 180, 1600, 900, 0, 1, 3, 0},
+    {"1080p_nv12_bt709_limited.yuv",            "14.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 320, 180, 1600, 900, 0, 0, 3, 0},//bt709 limited 720p
+    {"1080p_nv12_bt709_full.yuv",               "15.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 320, 180, 1600, 900, 0, 1, 3, 0},//bt709 full 720p
     {"1080p_yuyv_bt709_limited.yuv",            "16.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},//get src from gstreamer
     {"4K_nv12_bt601_limited.yuv",               "17.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, 3840, 2160, 0, 0, 0, 0},//bt601 limited
     {"3840x2160_I420_bt709_limited.yuv",        "18.yuv", OCL_FORMAT_I420, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, 3840, 2160, 0, 0, 1, 0},//bt709 limited
@@ -64,71 +69,71 @@ static const test_param test_param_table[]={
     {"1080p_nv12_bt601_full.yuv",               "20.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 1, 0, 0},
     {"1080p_yuyv_bt709_limited.yuv",            "21.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_YUYV, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},//bt709 limited
     {"1080p_nv16_bt709_limited.yuv",            "22.yuv", OCL_FORMAT_NV16, OCL_FORMAT_NV16, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 1, 3, 0},
-    {"4K_nv12_bt601_limited.yuv",               "23.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, 256, 144, 0, 0, 0, 0},//bt601 limited
-    {"4k_rgba_32.raw",                          "24.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, 152, 150, 0, 0, 0, 0},
-    {"3840x2160_I420_bt709_limited.yuv",        "25.yuv", OCL_FORMAT_I420, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, 152, 150, 0, 0, 3, 0},//bt709 limited
-    {"1080p_yuyv_bt709_limited.yuv",            "26.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, 152, 150, 0, 0, 3, 0},//bt709 limited
-    {"4K_yuyv_bt709_limited.yuv",               "27.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_YUYV, 3840, 2160, 3840, 2160, 0, 0, 160, 120, 0, 0, 3, 0},//bt709 limited
+    {"4K_nv12_bt601_limited.yuv",               "23.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"4k_rgba_32.raw",                          "24.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"3840x2160_I420_bt709_limited.yuv",        "25.yuv", OCL_FORMAT_I420, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 3, 0},//bt709 limited
+    {"1080p_yuyv_bt709_limited.yuv",            "26.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 3, 0},//bt709 limited
+    {"4K_yuyv_bt709_limited.yuv",               "27.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_YUYV, 3840, 2160, 3840, 2160, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 3, 0},//bt709 limited
     {"4K_yuyv_bt709_limited.yuv",               "28.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_YUYV, 3840, 2160, 3840, 2160, 0, 0, 1920, 1080, 0, 0, 3, 0},//bt709 limited
-    {"1080p_nv12_bt709_full.yuv",               "29.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 160, 120, 0, 1, 3, 0},
-    {"1080p_nv16_bt709_limited.yuv",            "30.yuv", OCL_FORMAT_NV16, OCL_FORMAT_NV16, 1920, 1080, 1920, 1080, 0, 0, 160, 120, 0, 1, 3, 0},
-    {"4k_rgba_32.raw",                          "31.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, 160, 120, 0, 0, 3, 0},//rotate 90
-    {"4k_rgba_32.raw",                          "32.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, 160, 120, 0, 0, 3, 0},//rotate 180
-    {"4k_rgba_32.raw",                          "33.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, 160, 120, 0, 0, 3, 0},//rotate 270
-    {"4k_rgba_32.raw",                          "34.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, 160, 120, 0, 0, 3, 0},//rotate HFLIP
-    {"4k_rgba_32.raw",                          "35.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, 160, 120, 0, 0, 3, 0},//rotate VFLIP
-    {"4K_yuyv_bt709_limited.yuv",               "36.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_YUYV, 3840, 2160, 3840, 2160, 0, 0, 160, 120, 0, 0, 3, 0},//rotate 90
-    {"1080p_nv16_bt709_limited.yuv",            "37.yuv", OCL_FORMAT_NV16, OCL_FORMAT_NV16, 1920, 1080, 1920, 1080, 0, 0, 160, 120, 0, 0, 3, 0},//rotate 180
-    {"4K_nv12_bt601_limited.yuv",               "38.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV12, 3840, 2160, 3840, 2160, 0, 0, 160, 120, 0, 0, 3, 0},//rotate 270
-    {"4K_nv12_bt601_limited.yuv",               "39.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV12, 3840, 2160, 3840, 2160, 0, 0, 160, 120, 0, 0, 3, 0},//rotate HFLIP
-    {"4K_yuyv_bt709_limited.yuv",               "40.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_YUYV, 3840, 2160, 3840, 2160, 0, 0, 160, 120, 0, 0, 3, 0},//rotate VFLIP
-    {"4K_nv12_bt601_limited.yuv",               "41.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, 160, 120, 0, 0, 3, 0},//rotate 90
-    {"3840x2160_I420_bt709_limited.yuv",        "42.yuv", OCL_FORMAT_I420, OCL_FORMAT_RGB888, 3840, 2160, 3840, 1080, 0, 0, 160, 120, 0, 0, 3, 0},//rotate 180
-    {"4K_yuyv_bt709_limited.yuv",               "43.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, 160, 120, 0, 0, 3, 0},//rotate 270
-    {"3840x2160_I420_bt709_limited.yuv",        "44.yuv", OCL_FORMAT_I420, OCL_FORMAT_RGB888, 3840, 2160, 3840, 1080, 0, 0, 160, 120, 0, 0, 3, 0},//rotate HFLIP
-    {"4K_nv12_bt601_limited.yuv",               "45.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, 160, 120, 0, 0, 3, 0},//rotate VFLIP
-    {"1080p_rgbx_32.raw",                       "46.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_I420, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "47.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_YV12, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "48.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "49.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV21, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "50.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_I422, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "51.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_I444, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "52.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_YUYV, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "53.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_UYVY, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "54.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_VYUY, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "55.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV16, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "56.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV61, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_nv12_bt601_limited.yuv",            "57.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGBA8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "58.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGBX8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "59.yuv", OCL_FORMAT_NV12, OCL_FORMAT_BGRA8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "60.yuv", OCL_FORMAT_NV12, OCL_FORMAT_BGRX8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "61.yuv", OCL_FORMAT_NV12, OCL_FORMAT_GBRX8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "62.yuv", OCL_FORMAT_NV12, OCL_FORMAT_XRGB8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "63.yuv", OCL_FORMAT_NV12, OCL_FORMAT_XBGR8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "64.yuv", OCL_FORMAT_NV12, OCL_FORMAT_ABGR8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
+    {"1080p_nv12_bt709_full.yuv",               "29.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 1, 3, 0},
+    {"1080p_nv16_bt709_limited.yuv",            "30.yuv", OCL_FORMAT_NV16, OCL_FORMAT_NV16, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 1, 3, 0},
+    {"4k_rgba_32.raw",                          "31.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 3, 0},//rotate 90
+    {"4k_rgba_32.raw",                          "32.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 3, 0},//rotate 180
+    {"4k_rgba_32.raw",                          "33.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 3, 0},//rotate 270
+    {"4k_rgba_32.raw",                          "34.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 3, 0},//rotate HFLIP
+    {"4k_rgba_32.raw",                          "35.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 3, 0},//rotate VFLIP
+    {"4K_yuyv_bt709_limited.yuv",               "36.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_YUYV, 3840, 2160, 3840, 2160, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 3, 0},//rotate 90
+    {"1080p_nv16_bt709_limited.yuv",            "37.yuv", OCL_FORMAT_NV16, OCL_FORMAT_NV16, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 3, 0},//rotate 180
+    {"4K_nv12_bt601_limited.yuv",               "38.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV12, 3840, 2160, 3840, 2160, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 3, 0},//rotate 270
+    {"4K_nv12_bt601_limited.yuv",               "39.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV12, 3840, 2160, 3840, 2160, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 3, 0},//rotate HFLIP
+    {"4K_yuyv_bt709_limited.yuv",               "40.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_YUYV, 3840, 2160, 3840, 2160, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 3, 0},//rotate VFLIP
+    {"4K_nv12_bt601_limited.yuv",               "41.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 3, 0},//rotate 90
+    {"3840x2160_I420_bt709_limited.yuv",        "42.yuv", OCL_FORMAT_I420, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 3, 0},//rotate 180
+    {"4K_yuyv_bt709_limited.yuv",               "43.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 3, 0},//rotate 270
+    {"3840x2160_I420_bt709_limited.yuv",        "44.yuv", OCL_FORMAT_I420, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 3, 0},//rotate HFLIP
+    {"4K_nv12_bt601_limited.yuv",               "45.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 3, 0},//rotate VFLIP
+    {"1080p_rgbx_32.raw",                       "46.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_I420, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "47.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_YV12, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "48.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "49.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV21, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "50.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_I422, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "51.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_I444, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "52.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_YUYV, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "53.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_UYVY, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "54.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_VYUY, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "55.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV16, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "56.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV61, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_nv12_bt601_limited.yuv",            "57.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGBA8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "58.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGBX8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "59.yuv", OCL_FORMAT_NV12, OCL_FORMAT_BGRA8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "60.yuv", OCL_FORMAT_NV12, OCL_FORMAT_BGRX8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "61.yuv", OCL_FORMAT_NV12, OCL_FORMAT_GBRX8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "62.yuv", OCL_FORMAT_NV12, OCL_FORMAT_XRGB8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "63.yuv", OCL_FORMAT_NV12, OCL_FORMAT_XBGR8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "64.yuv", OCL_FORMAT_NV12, OCL_FORMAT_ABGR8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
     {"1080p_nv12_bt601_limited.yuv",            "65.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "66.yuv", OCL_FORMAT_NV12, OCL_FORMAT_BGR888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "67.yuv", OCL_FORMAT_NV12, OCL_FORMAT_GBR888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "68.yuv", OCL_FORMAT_NV12, OCL_FORMAT_I420, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "69.yuv", OCL_FORMAT_NV12, OCL_FORMAT_YV12, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "70.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV21, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "71.yuv", OCL_FORMAT_NV12, OCL_FORMAT_I422, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "72.yuv", OCL_FORMAT_NV12, OCL_FORMAT_I444, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "73.yuv", OCL_FORMAT_NV12, OCL_FORMAT_YUYV, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "74.yuv", OCL_FORMAT_NV12, OCL_FORMAT_UYVY, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "75.yuv", OCL_FORMAT_NV12, OCL_FORMAT_VYUY, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "76.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV16, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_nv12_bt601_limited.yuv",            "77.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV61, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},
-    {"1080p_rgbx_32.raw",                       "78.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGBX8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "79.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_BGRA8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "80.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_BGRX8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "81.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_GBRX8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "82.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_XRGB8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "83.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_XBGR8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "84.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_ABGR8888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "85.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "86.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_BGR888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
-    {"1080p_rgbx_32.raw",                       "87.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_GBR888, 1920, 1080, 1920, 1080, 0, 0, 320, 240, 0, 0, 0, 0},//bt601 limited
+    {"1080p_nv12_bt601_limited.yuv",            "66.yuv", OCL_FORMAT_NV12, OCL_FORMAT_BGR888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "67.yuv", OCL_FORMAT_NV12, OCL_FORMAT_GBR888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "68.yuv", OCL_FORMAT_NV12, OCL_FORMAT_I420, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "69.yuv", OCL_FORMAT_NV12, OCL_FORMAT_YV12, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "70.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV21, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "71.yuv", OCL_FORMAT_NV12, OCL_FORMAT_I422, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "72.yuv", OCL_FORMAT_NV12, OCL_FORMAT_I444, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "73.yuv", OCL_FORMAT_NV12, OCL_FORMAT_YUYV, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "74.yuv", OCL_FORMAT_NV12, OCL_FORMAT_UYVY, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "75.yuv", OCL_FORMAT_NV12, OCL_FORMAT_VYUY, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "76.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV16, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "77.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV61, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_rgbx_32.raw",                       "78.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGBX8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "79.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_BGRA8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "80.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_BGRX8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "81.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_GBRX8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "82.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_XRGB8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "83.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_XBGR8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "84.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_ABGR8888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "85.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "86.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_BGR888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "87.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_GBR888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},//bt601 limited
     {"ox03c_1920_1282_bgr_24.raw",              "88.yuv", OCL_FORMAT_BGR888, OCL_FORMAT_NV12, 1920, 1282, 1920, 1282, 0, 0, 1920, 1282, 0, 0, 0, 0},
     {"ox03c_1920_1282_bgr_24.raw",              "89.yuv", OCL_FORMAT_BGR888, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, 1920, 1282, 0, 0, 0, 0},
     {"1080p_nv16_bt709_limited.yuv",            "90.yuv", OCL_FORMAT_NV16, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},
@@ -138,9 +143,39 @@ static const test_param test_param_table[]={
     {"1080p_nv12_bt601_limited.yuv",            "94.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
     {"1080p_yuyv_bt709_limited.yuv",            "95.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},//bt709 limited
     {"1080p_rgbx_32.raw",                       "96.yuv", OCL_FORMAT_RGBX8888, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
-    {"1080p_nv12_bt601_limited.yuv",            "97.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 400, 400, 0, 0, 0, 0},
-    {"1080p_yuyv_bt709_limited.yuv",            "98.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 400, 400, 0, 0, 3, 0},//bt709 limited
-    {"1080p_rgbx_32.raw",                       "99.yuv", OCL_FORMAT_RGBX8888, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 400, 400, 0, 0, 0, 0},//bt601 limited
+    {"1080p_nv12_bt601_limited.yuv",            "97.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_yuyv_bt709_limited.yuv",            "98.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 3, 0},//bt709 limited
+    {"1080p_rgbx_32.raw",                       "99.yuv", OCL_FORMAT_RGBX8888, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},//bt601 limited
+    {"1080p_bgra_32.raw",                       "100.yuv",  OCL_FORMAT_BGRA8888, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_bgrx_32.raw",                       "101.yuv",  OCL_FORMAT_BGRX8888, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_gbrx_32.raw",                       "102.yuv",  OCL_FORMAT_GBRX8888, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_xrgb_32.raw",                       "103.yuv", OCL_FORMAT_XRGB8888, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_xbgr_32.raw",                       "104.yuv", OCL_FORMAT_XBGR8888, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_abgr_32.raw",                       "105.yuv", OCL_FORMAT_ABGR8888, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_gbr_24.raw",                        "106.yuv", OCL_FORMAT_GBR888,   OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_yv12_bt601_limited.yuv",            "107.yuv", OCL_FORMAT_YV12,     OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv21_bt601_limited.yuv",            "108.yuv", OCL_FORMAT_NV21,     OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_i422_bt601_limited.yuv",            "109.yuv", OCL_FORMAT_I422,     OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_i444_bt601_limited.yuv",            "110.yuv", OCL_FORMAT_I444,     OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_uyvy_bt601_limited.yuv",            "111.yuv", OCL_FORMAT_UYVY,     OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_vyuy_bt601_limited.yuv",            "112.yuv", OCL_FORMAT_VYUY,     OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv61_bt601_limited.yuv",            "113.yuv", OCL_FORMAT_NV61,     OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
+    {"1080p_bgra_32.raw",                       "114.yuv",  OCL_FORMAT_BGRA8888, OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_bgrx_32.raw",                       "115.yuv",  OCL_FORMAT_BGRX8888, OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_gbrx_32.raw",                       "116.yuv",  OCL_FORMAT_GBRX8888, OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_xrgb_32.raw",                       "117.yuv", OCL_FORMAT_XRGB8888, OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_xbgr_32.raw",                       "118.yuv", OCL_FORMAT_XBGR8888, OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_abgr_32.raw",                       "119.yuv", OCL_FORMAT_ABGR8888, OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_rgb_24.raw",                        "120.yuv", OCL_FORMAT_RGB888,   OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_rgb_24.raw",                        "121.yuv", OCL_FORMAT_RGB888,   OCL_FORMAT_YUYV,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_gbr_24.raw",                        "122.yuv", OCL_FORMAT_GBR888,   OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_yv12_bt601_limited.yuv",            "123.yuv", OCL_FORMAT_YV12,     OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv21_bt601_limited.yuv",            "124.yuv", OCL_FORMAT_NV21,     OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_i422_bt601_limited.yuv",            "125.yuv", OCL_FORMAT_I422,     OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_i444_bt601_limited.yuv",            "126.yuv", OCL_FORMAT_I444,     OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_uyvy_bt601_limited.yuv",            "127.yuv", OCL_FORMAT_UYVY,     OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_vyuy_bt601_limited.yuv",            "128.yuv", OCL_FORMAT_VYUY,     OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
+    {"1080p_nv61_bt601_limited.yuv",            "129.yuv", OCL_FORMAT_NV61,     OCL_FORMAT_NV12,   1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0, 0},
 #ifdef OCL_VENDOR_ARM
     {"ox03c_1920_1282_bgrx_32.raw",             "200.yuv", OCL_FORMAT_BGRX8888, OCL_FORMAT_BGRX8888, 1920, 1282, 1920, 1282, 0, 0, 1920, 1282, 0, 0, 0, 1},
     {"ox03c_1920_1282_bgr_24.raw",              "201.yuv", OCL_FORMAT_BGR888, OCL_FORMAT_BGR888, 1920, 1282, 1920, 1282, 0, 0, 1920, 1282, 0, 0, 0, 1},
@@ -149,13 +184,13 @@ static const test_param test_param_table[]={
     {"ox03c_1920_1282_rgb_24.raw",              "204.yuv", OCL_FORMAT_RGB888, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, 1920, 1282, 0, 0, 0, 1},
     {"ox03c_1920_1282_nv12.yuv",                "205.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV12, 1920, 1282, 1920, 1282, 0, 0, 1920, 1282, 0, 0, 0, 1},
     {"ox03c_1920_1282_yuyv.yuv",                "206.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_YUYV, 1920, 1282, 1920, 1282, 0, 0, 1920, 1282, 0, 0, 0, 1},
-    {"ox03c_1920_1282_bgrx_32.raw",             "207.yuv", OCL_FORMAT_BGRX8888, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, 300, 300, 0, 0, 0, 1},
-    {"ox03c_1920_1282_bgr_24.raw",              "208.yuv", OCL_FORMAT_BGR888, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, 300, 300, 0, 0, 0, 1},
-    {"ox03c_1920_1282_rgba_32.raw",             "209.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, 300, 300, 0, 0, 0, 1},
-    {"ox03c_1920_1282_rgbx_32.raw",             "210.yuv", OCL_FORMAT_RGBX8888, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, 300, 300, 0, 0, 0, 1},
-    {"ox03c_1920_1282_rgb_24.raw",              "211.yuv", OCL_FORMAT_RGB888, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, 300, 300, 0, 0, 0, 1},
-    {"ox03c_1920_1282_nv12.yuv",                "212.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, 300, 300, 0, 0, 0, 1},
-    {"ox03c_1920_1282_yuyv.yuv",                "213.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, 300, 300, 0, 0, 0, 1},
+    {"ox03c_1920_1282_bgrx_32.raw",             "207.yuv", OCL_FORMAT_BGRX8888, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 1},
+    {"ox03c_1920_1282_bgr_24.raw",              "208.yuv", OCL_FORMAT_BGR888, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 1},
+    {"ox03c_1920_1282_rgba_32.raw",             "209.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 1},
+    {"ox03c_1920_1282_rgbx_32.raw",             "210.yuv", OCL_FORMAT_RGBX8888, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 1},
+    {"ox03c_1920_1282_rgb_24.raw",              "211.yuv", OCL_FORMAT_RGB888, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 1},
+    {"ox03c_1920_1282_nv12.yuv",                "212.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 1},
+    {"ox03c_1920_1282_yuyv.yuv",                "213.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGB888, 1920, 1282, 1920, 1282, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 1},
 #endif
 
 };
@@ -166,12 +201,17 @@ static char g_output_name[MAX_FILE_LEN];
 #if defined(ANDROID)
 const char *g_input_folder = "/sdcard/opencl_test_in/";
 const char *g_output_folder = "/sdcard/opencl_test_out/";
+const char *g_ref_folder = "/sdcard/opencl_test_ref/";
 #define DMA_HEAP_NAME "/dev/dma_heap/reserved-uncached"
 #else
 const char *g_input_folder = "/tmp/opencl_test_in/";
 const char *g_output_folder = "/tmp/opencl_test_out/";
+const char *g_ref_folder = "/tmp/opencl_test_ref/";
 #define DMA_HEAP_NAME "/dev/dma_heap/linux,cma-uncached"
 #endif
+
+static char g_ref_name[MAX_FILE_LEN];
+
 
 static OCL_FORMAT g_input_format;
 static OCL_FORMAT g_output_format;
@@ -200,8 +240,14 @@ static int get_param(int index){
         strcpy(g_output_name, g_output_folder);
         strcpy(&g_output_name[len], test_param_table[index].output_name);
 
+        //reference file (golden) path, used to verify output correctness
+        memset(&g_ref_name[0], 0, MAX_FILE_LEN);
+        len = strlen(g_ref_folder);
+        strcpy(g_ref_name, g_ref_folder);
+        strcpy(&g_ref_name[len], test_param_table[index].output_name);
 
         g_input_format.format = test_param_table[index].input_format;
+
         g_input_format.width = test_param_table[index].width;
         g_input_format.height = test_param_table[index].height;
         g_input_format.stride = test_param_table[index].stride;
@@ -867,12 +913,84 @@ int read_warp_cooordinates_file (const char* file_name, OCL_WARP_PARAM *warp_par
     return ret;
 }
 
+//compare the output buffer against a reference (golden) file.
+//tolerance is +-2 per byte (per pixel component).
+//return: 0 = match; -1 = skip; 1 = errors.
+#define REF_TOLERANCE 2
+static int compare_with_ref(void){
+    FILE *pref;
+    int mismatch = 0;
+    long total = 0;
+
+    //if the reference folder does not exist, skip comparison silently.
+    if(access(g_ref_folder, F_OK) != 0){
+        return -1;
+    }
+
+    //if the specific N.yuv reference file does not exist, skip this case.
+    pref = fopen(g_ref_name, "rb");
+    if(!pref){
+        return -1;
+    }
+
+    for(int i = 0; i < g_outBuffer.plane_num; i++){
+        unsigned char *out_ptr = (unsigned char *)g_outBuffer.planes[i].vaddr;
+        int size = g_outBuffer.planes[i].size;
+
+        if(out_ptr == 0 || size <= 0)
+            continue;
+
+        for(int j = 0; j < size; j++){
+            int ref_byte = fgetc(pref);
+            if(ref_byte == EOF){
+                printf("compare_with_ref: ref file %s shorter than output (at plane %d offset %d)\n",
+                    g_ref_name, i, j);
+                fclose(pref);
+                return 1;
+            }
+
+            int diff = (int)out_ptr[j] - ref_byte;
+            if(diff < 0)
+                diff = -diff;
+
+            if(diff > REF_TOLERANCE){
+                if(mismatch < 10){
+                    printf("compare_with_ref fail %s plane=%d offset=%d out=%d ref=%d diff=%d\n",
+                        g_ref_name, i, j, out_ptr[j], ref_byte, diff);
+                }
+                mismatch++;
+            }
+            total++;
+        }
+    }
+
+    //make sure the reference file has no extra trailing data.
+    if(fgetc(pref) != EOF){
+        printf("compare_with_ref: ref file %s longer than output\n", g_ref_name);
+        fclose(pref);
+        return 1;
+    }
+
+    fclose(pref);
+
+    if(mismatch){
+        printf("compare_with_ref %s FAIL, mismatch=%d/%ld (tolerance +-%d)\n",
+            g_ref_name, mismatch, total, REF_TOLERANCE);
+        return 1;
+    }
+
+    //printf("compare_with_ref %s success (tolerance +-%d, %ld bytes)\n",
+    //    g_ref_name, REF_TOLERANCE, total);
+    return 0;
+}
+
 static int run_test(int index)
 {
+
     int ret = 0;
     OCL_HANDLE handle;
-
     OCL_RUN_TIME time;
+    bool ref_matched = false;
 
     printf("run_test index=%d begin\n", index);
 
@@ -1007,6 +1125,20 @@ static int run_test(int index)
                 break;
             }
 
+            //verify output against reference (golden) file on the first frame.
+            //if the reference folder/file is missing, comparison is skipped.
+            if(num == 0){
+                ret = compare_with_ref();
+                if (ret == 0) {
+                    ref_matched = true;
+                } else if(ret < 0){
+                    ref_matched = false;
+                } else {
+                    printf("compare_with_ref failed\n");
+                    break;
+                }
+            }
+
             num ++;
         }while(true);
 
@@ -1023,7 +1155,11 @@ static int run_test(int index)
             printf("OCL_GetParam OCL_PARAM_INDEX_RUN_TIME fail\n");
             break;
         }
-        printf("run_test index=%d frames=%d, average run_time=%d, kernel_time=%d us\n",index, num, time.run_time, time.kernel_time);
+
+        if (ref_matched)
+            printf("run_test index=%d frames=%d, average run_time=%d, kernel_time=%d us \n",index, num, time.run_time, time.kernel_time);
+        else
+            printf("run_test index=%d frames=%d, average run_time=%d, kernel_time=%d us, no reference\n",index, num, time.run_time, time.kernel_time);
 
     }while(0);
     

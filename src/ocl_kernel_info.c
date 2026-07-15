@@ -2060,7 +2060,7 @@ OCL_RESULT LoadSrcDataRGBScale(OCL_PIXEL_FORMAT in_fmt, int pixel_len, int cnt, 
         strcat(out, (const char *)load_src_rgb_data_4);
         if(extra4)
             strcat(out, (const char *)load_src_rgb_data_8);
-    }else if(in_fmt == OCL_FORMAT_XBGR8888){
+    }else if(in_fmt == OCL_FORMAT_XBGR8888 || in_fmt == OCL_FORMAT_ABGR8888){
         strcat(out, (const char *)update_xrgb_index);
         strcat(out, (const char *)load_src_bgr_data_4);
         if(extra4)
