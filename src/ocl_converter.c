@@ -1246,7 +1246,11 @@ OCL_RESULT OCL_CheckConversion (OCL_OPCODE_TYPE opcode, OCL_FORMAT *src_fmt, OCL
                     break;
                 }
 
-                if (!src_w || !src_h || !dst_w || !dst_h || src_w != dst_w || src_h != dst_h) {
+                /* In some cases, only the format of source and destination have been
+                 * determined (e.g. during GStreamer caps negotiation) and the width/height
+                 * are not yet set. Should not return invalid directly and only check if it's
+                 * downscale case when the source and destination have valid information */
+                if (src_w && src_h && dst_w && dst_h && (src_w != dst_w || src_h != dst_h)) {
                     ret = OCL_INVALID_OPS;
                     break;
                 }
