@@ -219,6 +219,7 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
 
     int out_index = -1;
     int out_index2 = -1;
+    bool scale = false;
     if(!in_fmt || !out_fmt)
         return out_index;
 
@@ -226,6 +227,9 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
     int src_h = in_fmt->bottom - in_fmt->top;
     int tar_w = out_fmt->right - out_fmt->left;
     int tar_h = out_fmt->bottom - out_fmt->top;
+
+    if(src_w != tar_w || src_h != tar_h)
+        scale = true;
 
     switch(in_fmt->format){
         case OCL_FORMAT_RGBA8888:
@@ -243,9 +247,6 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
             if(out_fmt->format == OCL_FORMAT_NV12){
                 //if(in_fmt->range != out_fmt->range || in_fmt->interlace > 0)
                 out_index = NV12_TO_NV12_INDEX;
-            }else if(out_fmt->format == OCL_FORMAT_RGB888){
-                if(in_fmt->colorspace <= OCL_COLORSPACE_BT709)
-                    out_index = NV12_TO_RGB_INDEX;
             }
             break;
         }
@@ -263,10 +264,7 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
         }
         case OCL_FORMAT_YUYV:
         {
-            if(out_fmt->format == OCL_FORMAT_RGB888){
-                if(in_fmt->colorspace <= OCL_COLORSPACE_BT709)
-                    out_index = YUYV_TO_RGB_INDEX;
-            }else if(out_fmt->format == OCL_FORMAT_NV12){
+            if(out_fmt->format == OCL_FORMAT_NV12){
                 out_index = YUYV_TO_NV12_INDEX;
             }else if(out_fmt->format == OCL_FORMAT_YUYV){
                 out_index = YUYV_COPY_INDEX;
@@ -278,10 +276,6 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
             if(out_fmt->format == OCL_FORMAT_NV12){
                 if(in_fmt->colorspace <= OCL_COLORSPACE_BT709)
                     out_index = I420_TO_NV12_INDEX;
-
-            }else if(out_fmt->format == OCL_FORMAT_RGB888){
-                if(in_fmt->colorspace <= OCL_COLORSPACE_BT709)
-                    out_index = I420_TO_RGB_INDEX;
             }
             break;
         }
@@ -322,17 +316,28 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
     if(out_index == NV12TILE_TO_NV12_INDEX || out_index == NV15TILE_TO_NV12_INDEX)
         return out_index;
 
+
     //default scale index
-    if(isYUVFormat(in_fmt->format)){
-        if(isYUVFormat(out_fmt->format))
-            out_index2 = YUV_TO_YUV_SCALE_INDEX;
-        else
-            out_index2 = YUV_TO_RGB_SCALE_INDEX;
-    }else if(isRGBFormat(in_fmt->format)){
-        if(isYUVFormat(out_fmt->format))
-            out_index2 = RGB_TO_YUV_SCALE_INDEX;
-        else
-            out_index2 = RGB_TO_RGB_SCALE_INDEX;
+    if (!scale) {
+        if (isYUVFormat(in_fmt->format)) {
+            if(isRGBFormat(out_fmt->format))
+                out_index2 = YUV_TO_RGB_INDEX;
+        }
+    }
+
+    if (out_index2 == -1) {
+        //default scale index
+        if(isYUVFormat(in_fmt->format)){
+            if(isYUVFormat(out_fmt->format))
+                out_index2 = YUV_TO_YUV_SCALE_INDEX;
+            else
+                out_index2 = YUV_TO_RGB_SCALE_INDEX;
+        }else if(isRGBFormat(in_fmt->format)){
+            if(isYUVFormat(out_fmt->format))
+                out_index2 = RGB_TO_YUV_SCALE_INDEX;
+            else
+                out_index2 = RGB_TO_RGB_SCALE_INDEX;
+        }
     }
 
     if(src_w != tar_w || src_h != tar_h || in_fmt->rotate > 0){
@@ -531,17 +536,9 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
             out->range_color = NeedConvertYUVRange(in_fmt->range, out_fmt->range);
             break;
         }
-        case NV12_TO_RGB_INDEX:
-        case I420_TO_RGB_INDEX:
+        case YUV_TO_RGB_INDEX:
         {
             //8 pixel each time, 4 in first column, 4 in second column
-            out->width = (width+3)/4;
-            out->height = height/2;
-            out->range_color = GetKernelColorAndRangeParam(in_fmt);
-            break;
-        }
-        case YUYV_TO_RGB_INDEX:{
-            //read 2 lines in one workitem
             out->width = (width+3)/4;
             out->height = height/2;
             out->range_color = GetKernelColorAndRangeParam(in_fmt);
@@ -679,6 +676,10 @@ static OCL_RESULT CheckFormat(OCL_FORMAT * fmt){
     if(fmt->bottom == 0)
         fmt->bottom = fmt->sliceheight > fmt->height ? fmt->sliceheight : fmt->height;
 
+    //do not support OCL_COLORSPACE_BT2020
+    if (fmt->colorspace == OCL_COLORSPACE_BT2020) {
+        return OCL_BAD_PARAM;
+    }
     return OCL_SUCCESS;
 }
 static OCL_RESULT CalculateBufSize(OCLInstance * ins, bool input, OCL_FORMAT * fmt){

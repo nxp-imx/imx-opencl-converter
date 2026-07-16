@@ -1241,9 +1241,7 @@ OCL_RESULT UpdateKernelInfo(ImxOcl* ocl){
             ocl->info.read_column = 16;
             ocl->info.read_row = 2;
             break;
-        case NV12_TO_RGB_INDEX:
-        case I420_TO_RGB_INDEX:
-        case YUYV_TO_RGB_INDEX:
+        case YUV_TO_RGB_INDEX:
             ocl->info.read_column = 4;
             ocl->info.read_row = 2;
             ocl->info.yuv_to_rgb = true;
