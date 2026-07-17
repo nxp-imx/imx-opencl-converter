@@ -1278,14 +1278,8 @@ static const char add_invisible_pixel_func_begin[] = {
 static const char add_invisible_pixel_func_index[] = {
     "int dst_idx = mad24(y, DST_STRIDE, x);\n"
 };
-static const char add_invisible_pixel_func_index2_nv12[] = {
+static const char write_invisible_pixel_yuv420_semi_planar[] = {
     "int dst_2_idx = mad24(y/2, DST_STRIDE, x);\n"
-};
-static const char add_invisible_pixel_func_index2_nv16[] = {
-    "int dst_2_idx = dst_idx + out_2_offset;\n"
-    "dst_2_idx &= ~1;\n"
-};
-static const char write_invisible_pixel_nv12[] = {
     "out[dst_idx] = 0;\n"
     "out[dst_idx + 1] = 0;\n"
     "if(!(y & 1)){\n"
@@ -1301,7 +1295,9 @@ static const char write_invisible_pixel_yuyv[] = {
     "out[dst_idx + 2] = 0;\n"
     "out[dst_idx + 3] = 128;\n"
 };
-static const char write_invisible_pixel_nv16[] = {
+static const char write_invisible_pixel_yuv422_semi_planar[] = {
+    "int dst_2_idx = dst_idx + out_2_offset;\n"
+    "dst_2_idx &= ~1;\n"
     "out[dst_idx] = 0;\n"
     "out[dst_idx + 1] = 0;\n"
     "out_2[dst_2_idx] = 128;\n"
@@ -1317,6 +1313,45 @@ static const char write_invisible_pixel_rgbp[] = {
     "out[dst_idx] = (PADDING >> 16) & 0xFF;\n"
     "out_2[dst_idx + out_2_offset] = (PADDING >> 8) & 0xFF;\n"
     "out_3[dst_idx + out_3_offset] = PADDING & 0xFF;\n"
+};
+static const char write_invisible_pixel_uyvy_or_vyuy[] = {
+    "dst_idx *= 2;\n"
+    "out[dst_idx] = 128;\n"
+    "out[dst_idx + 1] = 0;\n"
+    "out[dst_idx + 2] = 128;\n"
+    "out[dst_idx + 3] = 0;\n"
+};
+static const char write_invisible_pixel_yuv420_3_planar[] = {
+    "int dst_2_idx = mad24(y/2, DST_STRIDE/2, x/2);\n"
+    "int dst_3_idx = dst_2_idx;\n"
+    "out[dst_idx] = 0;\n"
+    "out[dst_idx + 1] = 0;\n"
+    "if(!(y & 1)){\n"
+    "   dst_2_idx += out_2_offset;\n"
+    "   out_2[dst_2_idx] = 128;\n"
+    "   dst_3_idx += out_3_offset;\n"
+    "   out_3[dst_3_idx] = 128;\n"
+    "}\n"
+};
+static const char write_invisible_pixel_yuv422_3_planar[] = {
+    "int dst_2_idx = mad24(y, DST_STRIDE/2, x/2);\n"
+    "int dst_3_idx = dst_2_idx;\n"
+    "out[dst_idx] = 0;\n"
+    "out[dst_idx + 1] = 0;\n"
+    "dst_2_idx += out_2_offset;\n"
+    "out_2[dst_2_idx] = 128;\n"
+    "dst_3_idx += out_3_offset;\n"
+    "out_3[dst_3_idx] = 128;\n"
+};
+static const char write_invisible_pixel_yuv444_3_planar[] = {
+    "int dst_2_idx = dst_idx + out_2_offset;\n"
+    "int dst_3_idx = dst_idx + out_3_offset;\n"
+    "out[dst_idx] = 0;\n"
+    "out[dst_idx + 1] = 0;\n"
+    "out_2[dst_2_idx] = 128;\n"
+    "out_2[dst_2_idx + 1] = 128;\n"
+    "out_3[dst_3_idx] = 128;\n"
+    "out_3[dst_3_idx + 1] = 128;\n"
 };
 static const char add_invisible_pixel_func_end[] = {
     "return;\n"
@@ -1335,20 +1370,31 @@ OCL_RESULT AddInvisiblePixel(ImxOclKernelInfo* info, char * out){
     strcat(out, add_invisible_pixel_func_begin);
     strcat(out, add_invisible_pixel_func_index);
 
-    if(info->out_fmt == OCL_FORMAT_NV12){
-        strcat(out, add_invisible_pixel_func_index2_nv12);
-        strcat(out, write_invisible_pixel_nv12);
+    if(info->out_fmt == OCL_FORMAT_NV12 ||
+        info->out_fmt == OCL_FORMAT_NV21){
+        strcat(out, write_invisible_pixel_yuv420_semi_planar);
     }
-    else if(info->out_fmt == OCL_FORMAT_NV16){
-        strcat(out, add_invisible_pixel_func_index2_nv16);
-        strcat(out, write_invisible_pixel_nv16);
+    else if(info->out_fmt == OCL_FORMAT_NV16 ||
+        info->out_fmt == OCL_FORMAT_NV61){
+        strcat(out, write_invisible_pixel_yuv422_semi_planar);
     }else if(info->out_fmt == OCL_FORMAT_YUYV){
         strcat(out, write_invisible_pixel_yuyv);
-    }else if (info->out_fmt == OCL_FORMAT_RGB888){
+    }else if(info->out_fmt == OCL_FORMAT_RGB888){
         strcat(out, write_invisible_pixel_rgb);
-    }else if (info->out_fmt == OCL_FORMAT_RGBP888){
+    }else if(info->out_fmt == OCL_FORMAT_RGBP888){
         strcat(out, write_invisible_pixel_rgbp);
+    }else if(info->out_fmt == OCL_FORMAT_YV12 ||
+        info->out_fmt == OCL_FORMAT_I420) {
+        strcat(out, write_invisible_pixel_yuv420_3_planar);
+    }else if(info->out_fmt == OCL_FORMAT_UYVY ||
+        info->out_fmt == OCL_FORMAT_VYUY){
+        strcat(out, write_invisible_pixel_uyvy_or_vyuy);
+    }else if(info->out_fmt == OCL_FORMAT_I422){
+        strcat(out, write_invisible_pixel_yuv422_3_planar);
+    }else if(info->out_fmt == OCL_FORMAT_I444){
+        strcat(out, write_invisible_pixel_yuv444_3_planar);
     }
+
     strcat(out, add_invisible_pixel_func_end);
     return OCL_SUCCESS;
 }
