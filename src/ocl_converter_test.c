@@ -198,6 +198,26 @@ static const test_param test_param_table[]={
     {"1080p_vyuy_bt601_limited.yuv",            "149.yuv", OCL_FORMAT_VYUY, OCL_FORMAT_RGBA8888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
     {"1080p_nv16_bt709_limited.yuv",            "150.yuv", OCL_FORMAT_NV16, OCL_FORMAT_RGBA8888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},//bt709 limited
     {"1080p_nv61_bt601_limited.yuv",            "151.yuv", OCL_FORMAT_NV61, OCL_FORMAT_RGBA8888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_rgbx_32.raw",                       "152.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "153.yuv", OCL_FORMAT_RGBX8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_bgra_32.raw",                       "154.yuv", OCL_FORMAT_BGRA8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_bgrx_32.raw",                       "155.yuv", OCL_FORMAT_BGRX8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_gbrx_32.raw",                       "156.yuv", OCL_FORMAT_GBRX8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_xrgb_32.raw",                       "157.yuv", OCL_FORMAT_XRGB8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_xbgr_32.raw",                       "158.yuv", OCL_FORMAT_XBGR8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_abgr_32.raw",                       "159.yuv", OCL_FORMAT_ABGR8888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgb_24.raw",                        "160.yuv", OCL_FORMAT_RGB888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_bgr_24.raw",                        "161.yuv", OCL_FORMAT_BGR888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_gbr_24.raw",                        "162.yuv", OCL_FORMAT_GBR888, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "163.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_I420, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "164.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_YV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "165.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_I422, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "166.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_I444, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "167.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV16, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "168.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_NV61, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "169.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_YUYV, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "170.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_UYVY, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_rgbx_32.raw",                       "171.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_VYUY, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
 #ifdef OCL_VENDOR_ARM
     {"ox03c_1920_1282_bgrx_32.raw",             "200.yuv", OCL_FORMAT_BGRX8888, OCL_FORMAT_BGRX8888, 1920, 1282, 1920, 1282, 0, 0, 1920, 1282, 0, 0, 0, 1},
     {"ox03c_1920_1282_bgr_24.raw",              "201.yuv", OCL_FORMAT_BGR888, OCL_FORMAT_BGR888, 1920, 1282, 1920, 1282, 0, 0, 1920, 1282, 0, 0, 0, 1},

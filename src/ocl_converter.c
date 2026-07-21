@@ -235,9 +235,7 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
         case OCL_FORMAT_RGBA8888:
         case OCL_FORMAT_RGBX8888:
         {
-            if(out_fmt->format == OCL_FORMAT_NV12 && out_fmt->colorspace <= OCL_COLORSPACE_BT709)
-                out_index = RGBA_TO_NV12_INDEX;
-            else if(out_fmt->format == OCL_FORMAT_RGB888) {
+            if(out_fmt->format == OCL_FORMAT_RGB888) {
                 out_index = RGBA_TO_RGB_INDEX;
             }
             break;
@@ -290,9 +288,7 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
         }
         case OCL_FORMAT_BGR888:
         {
-            if(out_fmt->format == OCL_FORMAT_NV12 && out_fmt->colorspace <= OCL_COLORSPACE_BT709)
-                out_index = BGR_TO_NV12_INDEX;
-            else if(out_fmt->format == OCL_FORMAT_RGB888) {
+            if(out_fmt->format == OCL_FORMAT_RGB888) {
                 out_index = BGR_TO_RGB_INDEX;
             }
             break;
@@ -301,10 +297,6 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
         {
             if(out_fmt->format == OCL_FORMAT_RGB888){
                 out_index = SBGGR10_TO_RGB_INDEX;
-            }else if(out_fmt->format == OCL_FORMAT_NV12){
-                out_index = SBGGR10_TO_NV12_INDEX;
-            }else if(out_fmt->format == OCL_FORMAT_YUYV){
-                out_index = SBGGR10_TO_YUYV_INDEX;
             }
             break;
         }
@@ -322,6 +314,9 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
         if (isYUVFormat(in_fmt->format)) {
             if(isRGBFormat(out_fmt->format))
                 out_index2 = YUV_TO_RGB_INDEX;
+        } else if (isRGBFormat(in_fmt->format)) {
+            if(isYUVFormat(out_fmt->format))
+                out_index2 = RGB_TO_YUV_INDEX;
         }
     }
 
@@ -508,13 +503,7 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
             out->height = (height+1)/2;
             break;
         }
-        case RGBA_TO_NV12_INDEX:
-        case BGR_TO_NV12_INDEX:
-        case SBGGR10_TO_NV12_INDEX:
-        //convert to NV12 first, then write YUYV data from NV12,
-        //so work group is identical with SBGGR10_TO_NV12_INDEX
-        case SBGGR10_TO_YUYV_INDEX:
-        {
+        case RGB_TO_YUV_INDEX:{
             //8 pixel each time, 4 in first row, 4 in second row
             out->width = (width+3)/4;
             out->height = (height+1)/2;
