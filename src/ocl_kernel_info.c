@@ -2817,15 +2817,15 @@ static const char store_rgbp_data_4_2[] = {
     "uchar4 dst_bytes_r = (uchar4)(dst_bytes_0.x, dst_bytes_1.x, dst_bytes_2.x, dst_bytes_3.x);\n"
     "vstore4(dst_bytes_r, 0, out + dst_idx.x);\n"
     "dst_bytes_r = (uchar4)(dst_bytes_0.y, dst_bytes_1.y, dst_bytes_2.y, dst_bytes_3.y);\n"
-    "vstore4(dst_bytes_r, 0, out + dst_2_idx.x);\n"
+    "vstore4(dst_bytes_r, 0, out_2 + dst_2_idx.x);\n"
     "dst_bytes_r = (uchar4)(dst_bytes_0.z, dst_bytes_1.z, dst_bytes_2.z, dst_bytes_3.z);\n"
-    "vstore4(dst_bytes_r, 0, out + dst_3_idx.x);\n"
+    "vstore4(dst_bytes_r, 0, out_3 + dst_3_idx.x);\n"
     "dst_bytes_r = (uchar4)(dst_bytes_4.x, dst_bytes_5.x, dst_bytes_6.x, dst_bytes_7.x);\n"
     "vstore4(dst_bytes_r, 0, out + dst_idx.y);\n"
     "dst_bytes_r = (uchar4)(dst_bytes_4.y, dst_bytes_5.y, dst_bytes_6.y, dst_bytes_7.y);\n"
-    "vstore4(dst_bytes_r, 0, out + dst_2_idx.y);\n"
+    "vstore4(dst_bytes_r, 0, out_2 + dst_2_idx.y);\n"
     "dst_bytes_r = (uchar4)(dst_bytes_4.z, dst_bytes_5.z, dst_bytes_6.z, dst_bytes_7.z);\n"
-    "vstore4(dst_bytes_r, 0, out + dst_3_idx.y);\n"
+    "vstore4(dst_bytes_r, 0, out_3 + dst_3_idx.y);\n"
 };
 
 static const char store_y_data_8_2[] = {
