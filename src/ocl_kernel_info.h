@@ -10,20 +10,23 @@
 #include "imx_opencl_converter.h"
 #include <stdbool.h>
 
+/* range_color values for NeedConvertYUVRange / ConvertYUVRange */
+#define YUV_RANGE_NO_CONVERT        0
+#define YUV_RANGE_FULL_TO_LIMITED   1
+#define YUV_RANGE_LIMITED_TO_FULL   2
+
 enum {
     NV12TILE_TO_NV12_INDEX = 0,
     NV15TILE_TO_NV12_INDEX,
-    I420_TO_NV12_INDEX,
-    YUYV_TO_NV12_INDEX,
     YUV_TO_RGB_INDEX,
     RGB_TO_YUV_INDEX,
+    YUV_TO_YUV_INDEX,
     RGBA_TO_RGB_INDEX,
     BGR_TO_RGB_INDEX,
     SBGGR10_TO_RGB_INDEX,
     NV12_TO_NV12_INDEX,//copy
     YUYV_COPY_INDEX,//copy
     NV16_COPY_INDEX,//copy
-    NV16_TO_NV12_INDEX,
 
     YUV_TO_RGB_SCALE_INDEX,//for scale index 18
     RGB_TO_RGB_SCALE_INDEX,//for scale index 19
@@ -118,6 +121,7 @@ OCL_RESULT LoadSrcDataYUVScale(OCL_PIXEL_FORMAT in_fmt, int in_plane_num, int cn
 OCL_RESULT LoadSrcDataRGBScale(OCL_PIXEL_FORMAT in_fmt, int in_bytes, int cnt, char * out);
 OCL_RESULT LoadSrcDataRGB(OCL_PIXEL_FORMAT in_fmt, int cnt, char * out);
 OCL_RESULT LoadSrcDataYUVMultiPlane(OCL_PIXEL_FORMAT in_fmt, OCL_PIXEL_FORMAT out_fmt, int len, char * out);
+OCL_RESULT ConvertYUVRange(int range, int len, char * out);
 OCL_RESULT StoreDstData(OCL_PIXEL_FORMAT out_fmt, int cnt, char * out);
 
 #endif /* OCL_KERNEL_INFO_H */

@@ -17,6 +17,7 @@
 #include <sys/mman.h>
 #include <stdint.h>
 #include "imx_opencl_converter.h"
+#include "ocl_converter_utils.h"
 
 typedef struct _test_param {
     const char * input_name;
@@ -67,8 +68,8 @@ static const test_param test_param_table[]={
     {"3840x2160_I420_bt709_limited.yuv",        "18.yuv", OCL_FORMAT_I420, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, 3840, 2160, 0, 0, 1, 0},//bt709 limited
     {"1080p_rgbx_32.raw",                       "19.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
     {"1080p_nv12_bt601_full.yuv",               "20.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 1, 0, 0},
-    {"1080p_yuyv_bt709_limited.yuv",            "21.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_YUYV, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},//bt709 limited
-    {"1080p_nv16_bt709_limited.yuv",            "22.yuv", OCL_FORMAT_NV16, OCL_FORMAT_NV16, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 1, 3, 0},
+    {"1080p_yuyv_bt709_limited.yuv",            "21.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_YUYV, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},
+    {"1080p_nv16_bt709_limited.yuv",            "22.yuv", OCL_FORMAT_NV16, OCL_FORMAT_NV16, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},
     {"4K_nv12_bt601_limited.yuv",               "23.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},//bt601 limited
     {"4k_rgba_32.raw",                          "24.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0, 0},
     {"3840x2160_I420_bt709_limited.yuv",        "25.yuv", OCL_FORMAT_I420, OCL_FORMAT_RGB888, 3840, 2160, 3840, 2160, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 3, 0},//bt709 limited
@@ -218,6 +219,27 @@ static const test_param test_param_table[]={
     {"1080p_rgbx_32.raw",                       "169.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_YUYV, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
     {"1080p_rgbx_32.raw",                       "170.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_UYVY, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
     {"1080p_rgbx_32.raw",                       "171.yuv", OCL_FORMAT_RGBA8888, OCL_FORMAT_VYUY, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},//bt601 limited
+    {"1080p_I420_bt709_limited.yuv",            "172.yuv", OCL_FORMAT_I420, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},//bt709 limited
+    {"1080p_yv12_bt601_limited.yuv",            "173.yuv", OCL_FORMAT_YV12, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_nv21_bt601_limited.yuv",            "174.yuv", OCL_FORMAT_NV21, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_i422_bt601_limited.yuv",            "175.yuv", OCL_FORMAT_I422, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_i444_bt601_limited.yuv",            "176.yuv", OCL_FORMAT_I444, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_yuyv_bt709_limited.yuv",            "177.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},//bt709 limited
+    {"1080p_uyvy_bt601_limited.yuv",            "178.yuv", OCL_FORMAT_UYVY, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_vyuy_bt601_limited.yuv",            "179.yuv", OCL_FORMAT_VYUY, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_nv16_bt709_limited.yuv",            "180.yuv", OCL_FORMAT_NV16, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 3, 0},//bt709 limited
+    {"1080p_nv61_bt601_limited.yuv",            "181.yuv", OCL_FORMAT_NV61, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "182.yuv", OCL_FORMAT_NV12, OCL_FORMAT_I420, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_nv12_bt709_full.yuv",               "183.yuv", OCL_FORMAT_NV12, OCL_FORMAT_YV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 1, 3, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "184.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV21, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "185.yuv", OCL_FORMAT_NV12, OCL_FORMAT_I422, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "186.yuv", OCL_FORMAT_NV12, OCL_FORMAT_I444, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "187.yuv", OCL_FORMAT_NV12, OCL_FORMAT_YUYV, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "188.yuv", OCL_FORMAT_NV12, OCL_FORMAT_UYVY, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_nv12_bt709_full.yuv",               "189.yuv", OCL_FORMAT_NV12, OCL_FORMAT_VYUY, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 1, 3, 0},
+    {"1080p_nv12_bt709_full.yuv",               "190.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV16, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 1, 3, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "191.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV61, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
+    {"1080p_nv12_bt601_limited.yuv",            "192.yuv", OCL_FORMAT_NV12, OCL_FORMAT_NV12, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0, 0},
 #ifdef OCL_VENDOR_ARM
     {"ox03c_1920_1282_bgrx_32.raw",             "200.yuv", OCL_FORMAT_BGRX8888, OCL_FORMAT_BGRX8888, 1920, 1282, 1920, 1282, 0, 0, 1920, 1282, 0, 0, 0, 1},
     {"ox03c_1920_1282_bgr_24.raw",              "201.yuv", OCL_FORMAT_BGR888, OCL_FORMAT_BGR888, 1920, 1282, 1920, 1282, 0, 0, 1920, 1282, 0, 0, 0, 1},
@@ -354,7 +376,7 @@ static int get_param(int index){
         if(test_param_table[index].deinterlace == 1)
             g_input_format.interlace = 1;
 
-        if(g_input_format.format >= OCL_FORMAT_RGBA8888 && g_input_format.format <= OCL_FORMAT_BGRA8888){
+        if(isRGBFormat(g_input_format.format) && isYUVFormat(g_output_format.format)){
             if(test_param_table[index].range & 1){
                 g_output_format.range = OCL_RANGE_FULL;
             }else{
@@ -369,7 +391,7 @@ static int get_param(int index){
                 //printf("output color_space BT709 %d\n", index);
             }
         }
-        else if(g_input_format.format >= OCL_FORMAT_P010){
+        else if(isYUVFormat(g_input_format.format) && isRGBFormat(g_output_format.format)){
             if(test_param_table[index].range & 1){
                 g_input_format.range = OCL_RANGE_FULL;
             }else{
@@ -382,6 +404,16 @@ static int get_param(int index){
             }else if(test_param_table[index].color_space == 3){
                 g_input_format.colorspace = OCL_COLORSPACE_BT709;
                 //printf("input color_space BT709 %d\n", index);
+            }
+        } else if(isYUVFormat(g_input_format.format) && isYUVFormat(g_output_format.format)) {
+            if(test_param_table[index].range & 1){
+                g_input_format.range = OCL_RANGE_FULL;
+                g_output_format.range = OCL_RANGE_LIMITED;
+            }
+
+            if(test_param_table[index].color_space == 3){
+                g_input_format.colorspace = OCL_COLORSPACE_BT709;
+                g_output_format.colorspace = OCL_COLORSPACE_BT709;
             }
         }
 #ifdef OCL_VENDOR_ARM

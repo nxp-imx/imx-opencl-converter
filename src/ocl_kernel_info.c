@@ -193,18 +193,33 @@ static const char range_full_to_limited_data_y_16_2[] = {
     "data_y0 = convert_uchar16_sat_rte(convert_float16(data_y0) * 0.858824f + 16);\n"
     "data_y1 = convert_uchar16_sat_rte(convert_float16(data_y1) * 0.858824f + 16);\n"
 };
-static const char range_full_to_limited_data_uv_16_2[] = {
-    "float16 data_uv_f = convert_float16(data_uv) - 128;\n"
-    "data_uv = convert_uchar16_sat_rte(data_uv_f * 0.878431f + 128);\n"
+static const char range_full_to_limited_data_u_16_2[] = {
+    "float16 data_u0_f = convert_float16(data_u0) - 128;\n"
+    "float16 data_u1_f = convert_float16(data_u1) - 128;\n"
+    "data_u0 = convert_uchar16_sat_rte(data_u0_f * 0.878431f + 128);\n"
+    "data_u1 = convert_uchar16_sat_rte(data_u1_f * 0.878431f + 128);\n"
 };
-static const char range_full_to_limited_data_uv_16_2_line2[] = {
-    "float16 data_uv_f0 = convert_float16(data_uv0) - 128;\n"
-    "float16 data_uv_f1 = convert_float16(data_uv1) - 128;\n"
-    "data_uv0 = convert_uchar16_sat_rte(data_uv_f0 * 0.878431f + 128);\n"
-    "data_uv1 = convert_uchar16_sat_rte(data_uv_f1 * 0.878431f + 128);\n"
+static const char range_full_to_limited_data_v_16_2[] = {
+    "float16 data_v0_f = convert_float16(data_v0) - 128;\n"
+    "float16 data_v1_f = convert_float16(data_v1) - 128;\n"
+    "data_v0 = convert_uchar16_sat_rte(data_v0_f * 0.878431f + 128);\n"
+    "data_v1 = convert_uchar16_sat_rte(data_v1_f * 0.878431f + 128);\n"
 };
-static const char convert_data_uv_16_2[] = {
-    "uchar16 data_uv = (data_uv0 >> 1) + (data_uv1 >> 1);\n"
+static const char range_limited_to_full_data_y_16_2[] = {
+    "data_y0 = convert_uchar16_sat_rte(convert_float16(data_y0) * 1.16438f - 18.6301f);\n"
+    "data_y1 = convert_uchar16_sat_rte(convert_float16(data_y1) * 1.16438f - 18.6301f);\n"
+};
+static const char range_limited_to_full_data_u_16_2[] = {
+    "float16 data_u0_f = convert_float16(data_u0) - 128;\n"
+    "float16 data_u1_f = convert_float16(data_u1) - 128;\n"
+    "data_u0 = convert_uchar16_sat_rte(data_u0_f * 1.13839f + 128);\n"
+    "data_u1 = convert_uchar16_sat_rte(data_u1_f * 1.13839f + 128);\n"
+};
+static const char range_limited_to_full_data_v_16_2[] = {
+    "float16 data_v0_f = convert_float16(data_v0) - 128;\n"
+    "float16 data_v1_f = convert_float16(data_v1) - 128;\n"
+    "data_v0 = convert_uchar16_sat_rte(data_v0_f * 1.13839f + 128);\n"
+    "data_v1 = convert_uchar16_sat_rte(data_v1_f * 1.13839f + 128);\n"
 };
 static const char convert_data_y_float_4_2[] = {
     "float4 data_y0_f = convert_float4(data_y0);\n"
@@ -499,6 +514,26 @@ static const char yuyv_to_yuyv_scale2_func[] = {
 "dst_bytes = dst_bytes >> 2;\n"
 "vstore16(convert_uchar16(dst_bytes), 0, out + dst_idx);\n"
 };
+//copy kernel, dst_idx are identical to src_idx, so read from dst_idx directly
+static const char nv12_to_nv12_func[] = {
+"uchar16 data_y0 = vload16(0, in + dst_idx.x);\n"
+"uchar16 data_y1 = vload16(0, in + dst_idx.y);\n"
+"uchar16 data_uv = vload16(0, in_2 + in_2_offset + dst_2_idx);\n"
+"vstore16(data_y0, 0, out + dst_idx.x);\n"
+"vstore16(data_y1, 0, out + dst_idx.y);\n"
+"vstore16(data_uv, 0, out_2 + out_2_offset + dst_2_idx);\n"
+};
+//copy kernel, dst_idx are identical to src_idx, so read from dst_idx directly
+static const char nv16_to_nv16_func[] = {
+"uchar16 data_y0 = vload16(0, in + dst_idx.x);\n"
+"uchar16 data_y1 = vload16(0, in + dst_idx.y);\n"
+"uchar16 data_uv0 = vload16(0, in_2 + in_2_offset + dst_2_idx.x);\n"
+"uchar16 data_uv1 = vload16(0, in_2 + in_2_offset + dst_2_idx.y);\n"
+"vstore16(data_y0, 0, out + dst_idx.x);\n"
+"vstore16(data_y1, 0, out + dst_idx.y);\n"
+"vstore16(data_uv0, 0, out_2 + out_2_offset + dst_2_idx.x);\n"
+"vstore16(data_uv1, 0, out_2 + out_2_offset + dst_2_idx.y);\n"
+};
 OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
     OCL_RESULT ret = OCL_SUCCESS;
 
@@ -517,7 +552,6 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
     AMSG("GenerateKernelInfo index=%d \n", index);
     switch(index){
         case NV12TILE_TO_NV12_INDEX:
-        case YUYV_TO_NV12_INDEX:
         case YUYV_COPY_INDEX:
         {
 
@@ -550,7 +584,7 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
             if(OCL_SUCCESS != LoadSrcDataYUVMultiPlane(info->in_fmt, info->out_fmt, info->read_column, info->body))
                 return OCL_FAIL;
 
-            if(info->range_color == 1){
+            if(info->range_color == YUV_RANGE_FULL_TO_LIMITED){
                 strcat(info->body, range_full_to_limited_data_y_8_2);
                 strcat(info->body, range_full_to_limited_data_uv_8_2);
             }
@@ -589,10 +623,7 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
             strcat(info->body, convert_nv15_tile_to_nv12_func);
             break;
         }
-        case I420_TO_NV12_INDEX:
-        case NV12_TO_NV12_INDEX:
-        case NV16_COPY_INDEX:
-        case NV16_TO_NV12_INDEX:
+        case YUV_TO_YUV_INDEX:
         {
             if(OCL_SUCCESS != AddBufferInfoMacro(info, info->header_struct))
                 return OCL_FAIL;
@@ -620,16 +651,10 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
             if(OCL_SUCCESS != LoadSrcDataYUVMultiPlane(info->in_fmt, info->out_fmt, info->read_column, info->body))
                 return OCL_FAIL;
 
-            if(info->range_color == 1){
-                strcat(info->body, range_full_to_limited_data_y_16_2);
-                if(info->out_fmt == OCL_FORMAT_NV16)
-                    strcat(info->body, range_full_to_limited_data_uv_16_2_line2);
-                else
-                    strcat(info->body, range_full_to_limited_data_uv_16_2);
-            }
-
-            if(index == NV16_TO_NV12_INDEX){
-                strcat(info->body, convert_data_uv_16_2);
+            //range
+            if(info->range_color != 0){
+                if(OCL_SUCCESS != ConvertYUVRange(info->range_color, info->read_column, info->body))
+                    return OCL_FAIL;
             }
 
             if(OCL_SUCCESS != StoreDstData(info->out_fmt, 16, info->body))
@@ -960,6 +985,36 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
                 return OCL_FAIL;
 
             strcat(info->body, yuyv_to_yuyv_scale2_func);
+            break;
+        }
+        case NV12_TO_NV12_INDEX:
+        case NV16_COPY_INDEX:
+        {
+            //buffer info macro
+            if(OCL_SUCCESS != AddBufferInfoMacro(info, info->header_struct))
+                return OCL_FAIL;
+
+            if(OCL_SUCCESS != SetupKernelFunc(in_plane_num, out_plane_num, info->func))
+                return OCL_FAIL;
+
+            //width and height for global work group
+            if(OCL_SUCCESS != AddWorkgroupIndex(info, info->body))
+                return OCL_FAIL;
+
+            //update for crop no scale
+            if(OCL_SUCCESS != UpdateIndexCrop(info->body))
+                return OCL_FAIL;
+
+            //get dst index
+            if(OCL_SUCCESS != GetDstDataIndex(info->out_fmt, out_plane_num, info->read_row, info->out_bytes, info->body))
+                return OCL_FAIL;
+
+            if (index == NV12_TO_NV12_INDEX) {
+                strcat(info->body, nv12_to_nv12_func);
+            } else if (index == NV16_COPY_INDEX) {
+                strcat(info->body, nv16_to_nv16_func);
+            }
+
             break;
         }
         default:
@@ -2477,25 +2532,157 @@ static const char load_src_yuv_data_yuyv_16_2[] = {
     "uchar8 data_y1 = data_1.even;\n"
     "uchar8 data_uv = (data_0.odd >> 1) + (data_1.odd >> 1);\n"
 };
-static const char load_src_yuv_data_nv12_y_16_2[] = {
+static const char load_src_yuv_data_i420_y_16_2[] = {
     "uchar16 data_y0 = vload16(0, in + src_idx.x);\n"
 	"uchar16 data_y1 = vload16(0, in + src_idx.y);\n"
 };
-static const char load_src_yuv_data_i420_uv_16_2[] = {
+static const char load_src_yuv_data_i420_u_8[] = {
     "src_2_idx += in_2_offset;\n"
+	"uchar8 data_u = vload8(0, in_2 + src_2_idx);\n"
+};
+static const char load_src_yuv_data_i420_v_8[] = {
     "src_3_idx += in_3_offset;\n"
-    "uchar16 data_uv;\n"
-    "data_uv.even = vload8(0, in_2 + src_2_idx);\n"
-    "data_uv.odd = vload8(0, in_3 + src_3_idx);\n"
+	"uchar8 data_v = vload8(0, in_3 + src_3_idx);\n"
+};
+static const char load_src_yuv_data_yv12_v_8[] = {
+    "src_2_idx += in_2_offset;\n"
+	"uchar8 data_v = vload8(0, in_2 + src_2_idx);\n"
+};
+static const char load_src_yuv_data_yv12_u_8[] = {
+    "src_3_idx += in_3_offset;\n"
+	"uchar8 data_u = vload8(0, in_3 + src_3_idx);\n"
+};
+static const char load_src_yuv_data_i422_u_8_2[] = {
+    "src_2_idx += in_2_offset;\n"
+    "uchar8 tmp_data_u8_0 = vload8(0, in_2 + src_2_idx.x);\n"
+    "uchar8 tmp_data_u8_1 = vload8(0, in_2 + src_2_idx.y);\n"
+};
+static const char load_src_yuv_data_i422_v_8_2[] = {
+    "src_3_idx += in_3_offset;\n"
+    "uchar8 tmp_data_v8_0 = vload8(0, in_3 + src_3_idx.x);\n"
+    "uchar8 tmp_data_v8_1 = vload8(0, in_3 + src_3_idx.y);\n"
+};
+static const char load_src_yuv_data_i444_u_16_2[] = {
+    "src_2_idx += in_2_offset;\n"
+    "uchar16 data_u0 = vload16(0, in_2 + src_2_idx.x);\n"
+    "uchar16 data_u1 = vload16(0, in_2 + src_2_idx.y);\n"
+};
+static const char load_src_yuv_data_i444_v_16_2[] = {
+    "src_3_idx += in_3_offset;\n"
+    "uchar16 data_v0 = vload16(0, in_3 + src_3_idx.x);\n"
+    "uchar16 data_v1 = vload16(0, in_3 + src_3_idx.y);\n"
 };
 static const char load_src_yuv_data_nv12_uv_16[] = {
     "src_2_idx += in_2_offset;\n"
     "uchar16 data_uv = vload16(0, in_2 + src_2_idx);\n"
+    "uchar8 data_u = data_uv.even;\n"
+    "uchar8 data_v = data_uv.odd;\n"
+};
+static const char load_src_yuv_data_nv21_uv_16[] = {
+    "src_2_idx += in_2_offset;\n"
+    "uchar16 data_vu = vload16(0, in_2 + src_2_idx);\n"
+    "uchar8 data_u = data_vu.odd;\n"
+    "uchar8 data_v = data_vu.even;\n"
 };
 static const char load_src_yuv_data_nv16_uv_16_2[] = {
     "src_2_idx += in_2_offset;\n"
     "uchar16 data_uv0 = vload16(0, in_2 + src_2_idx.x);\n"
     "uchar16 data_uv1 = vload16(0, in_2 + src_2_idx.y);\n"
+    "uchar8 tmp_data_u8_0 = data_uv0.even;\n"
+    "uchar8 tmp_data_v8_0 = data_uv0.odd;\n"
+    "uchar8 tmp_data_u8_1 = data_uv1.even;\n"
+    "uchar8 tmp_data_v8_1 = data_uv1.odd;\n"
+};
+static const char load_src_yuv_data_nv61_uv_16_2[] = {
+    "src_2_idx += in_2_offset;\n"
+    "uchar16 data_vu0 = vload16(0, in_2 + src_2_idx.x);\n"
+    "uchar16 data_vu1 = vload16(0, in_2 + src_2_idx.y);\n"
+    "uchar8 tmp_data_u8_0 = data_vu0.odd;\n"
+    "uchar8 tmp_data_v8_0 = data_vu0.even;\n"
+    "uchar8 tmp_data_u8_1 = data_vu1.odd;\n"
+    "uchar8 tmp_data_v8_1 = data_vu1.even;\n"
+};
+static const char load_src_yuv_data_yuyv_32_2_read[] = {
+    "uchar16 data_0_0 = vload16(0, in + src_idx.x);\n"
+    "uchar16 data_0_1 = vload16(0, in + src_idx.x + 16);\n"
+    "uchar16 data_1_0 = vload16(0, in + src_idx.y);\n"
+    "uchar16 data_1_1 = vload16(0, in + src_idx.y + 16);\n"
+    "uchar16 data_y0;\n"
+    "uchar16 data_y1;\n"
+    "uchar8 tmp_data_u8_0;\n"
+    "uchar8 tmp_data_u8_1;\n"
+    "uchar8 tmp_data_v8_0;\n"
+    "uchar8 tmp_data_v8_1;\n"
+};
+static const char load_src_yuv_data_yuyv_32_2[] = {
+    "data_y0.lo = data_0_0.even;\n"
+    "data_y0.hi = data_0_1.even;\n"
+    "data_y1.lo = data_1_0.even;\n"
+    "data_y1.hi = data_1_1.even;\n"
+    "tmp_data_u8_0.lo = data_0_0.s159d;\n"
+    "tmp_data_u8_0.hi = data_0_1.s159d;\n"
+    "tmp_data_u8_1.lo = data_1_0.s159d;\n"
+    "tmp_data_u8_1.hi = data_1_1.s159d;\n"
+    "tmp_data_v8_0.lo = data_0_0.s37bf;\n"
+    "tmp_data_v8_0.hi = data_0_1.s37bf;\n"
+    "tmp_data_v8_1.lo = data_1_0.s37bf;\n"
+    "tmp_data_v8_1.hi = data_1_1.s37bf;\n"
+};
+static const char load_src_yuv_data_uyvy_32_2[] = {
+    "data_y0.lo = data_0_0.odd;\n"
+    "data_y0.hi = data_0_1.odd;\n"
+    "data_y1.lo = data_1_0.odd;\n"
+    "data_y1.hi = data_1_1.odd;\n"
+    "tmp_data_u8_0.lo = data_0_0.s048c;\n"
+    "tmp_data_u8_0.hi = data_0_1.s048c;\n"
+    "tmp_data_u8_1.lo = data_1_0.s048c;\n"
+    "tmp_data_u8_1.hi = data_1_1.s048c;\n"
+    "tmp_data_v8_0.lo = data_0_0.s26ae;\n"
+    "tmp_data_v8_0.hi = data_0_1.s26ae;\n"
+    "tmp_data_v8_1.lo = data_1_0.s26ae;\n"
+    "tmp_data_v8_1.hi = data_1_1.s26ae;\n"
+};
+static const char load_src_yuv_data_vyuy_32_2[] = {
+    "data_y0.lo = data_0_0.odd;\n"
+    "data_y0.hi = data_0_1.odd;\n"
+    "data_y1.lo = data_1_0.odd;\n"
+    "data_y1.hi = data_1_1.odd;\n"
+    "tmp_data_u8_0.lo = data_0_0.s26ae;\n"
+    "tmp_data_u8_0.hi = data_0_1.s26ae;\n"
+    "tmp_data_u8_1.lo = data_1_0.s26ae;\n"
+    "tmp_data_u8_1.hi = data_1_1.s26ae;\n"
+    "tmp_data_v8_0.lo = data_0_0.s048c;\n"
+    "tmp_data_v8_0.hi = data_0_1.s048c;\n"
+    "tmp_data_v8_1.lo = data_1_0.s048c;\n"
+    "tmp_data_v8_1.hi = data_1_1.s048c;\n"
+};
+static const char convert_u8_v8_to_u_v_16_2[] = {
+    "uchar16 data_u0;\n"
+    "uchar16 data_u1;\n"
+    "data_u0.even = data_u;\n"
+    "data_u0.odd = data_u;\n"
+    "data_u1.even = data_u;\n"
+    "data_u1.odd = data_u;\n"
+    "uchar16 data_v0;\n"
+    "uchar16 data_v1;\n"
+    "data_v0.even = data_v;\n"
+    "data_v0.odd = data_v;\n"
+    "data_v1.even = data_v;\n"
+    "data_v1.odd = data_v;\n"
+};
+static const char convert_u8_2_v8_2_to_u_v_16_2[] = {
+    "uchar16 data_u0;\n"
+    "uchar16 data_u1;\n"
+    "data_u0.even = tmp_data_u8_0;\n"
+    "data_u0.odd = tmp_data_u8_0;\n"
+    "data_u1.even = tmp_data_u8_1;\n"
+    "data_u1.odd = tmp_data_u8_1;\n"
+    "uchar16 data_v0;\n"
+    "uchar16 data_v1;\n"
+    "data_v0.even = tmp_data_v8_0;\n"
+    "data_v0.odd = tmp_data_v8_0;\n"
+    "data_v1.even = tmp_data_v8_1;\n"
+    "data_v1.odd = tmp_data_v8_1;\n"
 };
 OCL_RESULT LoadSrcDataYUVMultiPlane(OCL_PIXEL_FORMAT in_fmt, OCL_PIXEL_FORMAT out_fmt, int len, char * out){
 
@@ -2558,19 +2745,74 @@ OCL_RESULT LoadSrcDataYUVMultiPlane(OCL_PIXEL_FORMAT in_fmt, OCL_PIXEL_FORMAT ou
                 strcat(out, load_src_yuv_data_nv61_uv_4);
                 break;
             default:
-                AMSG("LoadSrcDataYUVMultiPlane fmt=%x not supported, len=%d, SUCCESS\n", in_fmt, len);
+                AMSG("LoadSrcDataYUVMultiPlane fmt=%d not supported, len=%d \n", in_fmt, len);
                 return OCL_BAD_PARAM;
         }
     }else if(len == 16){
-        if(in_fmt == OCL_FORMAT_I420){
-            strcat(out, load_src_yuv_data_nv12_y_16_2);
-            strcat(out, load_src_yuv_data_i420_uv_16_2);
-        }else if(in_fmt == OCL_FORMAT_NV12){
-            strcat(out, load_src_yuv_data_nv12_y_16_2);
-            strcat(out, load_src_yuv_data_nv12_uv_16);
-        }else if(in_fmt == OCL_FORMAT_NV16){
-            strcat(out, load_src_yuv_data_nv12_y_16_2);
-            strcat(out, load_src_yuv_data_nv16_uv_16_2);
+
+        //convert to I444
+        switch (in_fmt) {
+            case OCL_FORMAT_I420:
+                strcat(out, load_src_yuv_data_i420_y_16_2);
+                strcat(out, load_src_yuv_data_i420_u_8);
+                strcat(out, load_src_yuv_data_i420_v_8);
+                strcat(out, convert_u8_v8_to_u_v_16_2);
+                break;
+            case OCL_FORMAT_YV12:
+                strcat(out, load_src_yuv_data_i420_y_16_2);
+                strcat(out, load_src_yuv_data_yv12_u_8);
+                strcat(out, load_src_yuv_data_yv12_v_8);
+                strcat(out, convert_u8_v8_to_u_v_16_2);
+                break;
+            case OCL_FORMAT_NV12:
+                strcat(out, load_src_yuv_data_i420_y_16_2);
+                strcat(out, load_src_yuv_data_nv12_uv_16);
+                strcat(out, convert_u8_v8_to_u_v_16_2);
+                break;
+            case OCL_FORMAT_NV21:
+                strcat(out, load_src_yuv_data_i420_y_16_2);
+                strcat(out, load_src_yuv_data_nv21_uv_16);
+                strcat(out, convert_u8_v8_to_u_v_16_2);
+                break;
+            case OCL_FORMAT_I422:
+                strcat(out, load_src_yuv_data_i420_y_16_2);
+                strcat(out, load_src_yuv_data_i422_u_8_2);
+                strcat(out, load_src_yuv_data_i422_v_8_2);
+                strcat(out, convert_u8_2_v8_2_to_u_v_16_2);
+                break;
+            case OCL_FORMAT_I444:
+                strcat(out, load_src_yuv_data_i420_y_16_2);
+                strcat(out, load_src_yuv_data_i444_u_16_2);
+                strcat(out, load_src_yuv_data_i444_v_16_2);
+                break;
+            case OCL_FORMAT_NV16:
+                strcat(out, load_src_yuv_data_i420_y_16_2);
+                strcat(out, load_src_yuv_data_nv16_uv_16_2);
+                strcat(out, convert_u8_2_v8_2_to_u_v_16_2);
+                break;
+            case OCL_FORMAT_NV61:
+                strcat(out, load_src_yuv_data_i420_y_16_2);
+                strcat(out, load_src_yuv_data_nv61_uv_16_2);
+                strcat(out, convert_u8_2_v8_2_to_u_v_16_2);
+                break;
+            case OCL_FORMAT_YUYV:
+                strcat(out, load_src_yuv_data_yuyv_32_2_read);
+                strcat(out, load_src_yuv_data_yuyv_32_2);
+                strcat(out, convert_u8_2_v8_2_to_u_v_16_2);
+                break;
+            case OCL_FORMAT_UYVY:
+                strcat(out, load_src_yuv_data_yuyv_32_2_read);
+                strcat(out, load_src_yuv_data_uyvy_32_2);
+                strcat(out, convert_u8_2_v8_2_to_u_v_16_2);
+                break;
+            case OCL_FORMAT_VYUY:
+                strcat(out, load_src_yuv_data_yuyv_32_2_read);
+                strcat(out, load_src_yuv_data_vyuy_32_2);
+                strcat(out, convert_u8_2_v8_2_to_u_v_16_2);
+                break;
+            default:
+                AMSG("LoadSrcDataYUVMultiPlane fmt=%d not supported, len=%d \n", in_fmt, len);
+                return OCL_BAD_PARAM;
         }
     }
 
@@ -2908,14 +3150,159 @@ static const char store_y_data_16_2[] = {
     "vstore16(data_y0, 0, out + dst_idx.x);\n"
     "vstore16(data_y1, 0, out + dst_idx.y);\n"
 };
-static const char store_uv_data_16_2[] = {
-    "dst_2_idx += out_2_offset;\n"
-    "vstore16(data_uv, 0, out_2 + dst_2_idx);\n"
+static const char get_data_u8[] = {
+    "uchar16 data_u16 = (data_u0 >> 1) + (data_u1 >> 1);\n"
+    "uchar8 data_u8 = (data_u16.even >> 1) + (data_u16.odd >> 1);\n"
 };
-static const char store_uv_data_16_2_line2[] = {
+static const char get_data_v8[] = {
+    "uchar16 data_v16 = (data_v0 >> 1) + (data_v1 >> 1);\n"
+    "uchar8 data_v8 = (data_v16.even >> 1) + (data_v16.odd >> 1);\n"
+};
+static const char store_u_i420_data_8[] = {
     "dst_2_idx += out_2_offset;\n"
-    "vstore16(data_uv0, 0, out_2 + dst_2_idx.x);\n"
-    "vstore16(data_uv1, 0, out_2 + dst_2_idx.y);\n"
+    "vstore8(data_u8, 0, out_2 + dst_2_idx);\n"
+};
+static const char store_v_i420_data_8[] = {
+    "dst_3_idx += out_3_offset;\n"
+    "vstore8(data_v8, 0, out_3 + dst_3_idx);\n"
+};
+static const char store_v_yv12_data_8[] = {
+    "dst_2_idx += out_2_offset;\n"
+    "vstore8(data_v8, 0, out_2 + dst_2_idx);\n"
+};
+static const char store_u_yv12_data_8[] = {
+    "dst_3_idx += out_3_offset;\n"
+    "vstore8(data_u8, 0, out_3 + dst_3_idx);\n"
+};
+static const char store_uv_nv12_data_16[] = {
+    "uchar16 data_uv16;\n"
+    "data_uv16.even = data_u8;\n"
+    "data_uv16.odd = data_v8;\n"
+    "dst_2_idx += out_2_offset;\n"
+    "vstore16(data_uv16, 0, out_2 + dst_2_idx);\n"
+};
+static const char store_uv_nv21_data_16[] = {
+    "uchar16 data_uv16;\n"
+    "data_uv16.even = data_v8;\n"
+    "data_uv16.odd = data_u8;\n"
+    "dst_2_idx += out_2_offset;\n"
+    "vstore16(data_uv16, 0, out_2 + dst_2_idx);\n"
+};
+static const char get_data_u8_2[] = {
+    "uchar8 data_u8_0 = (data_u0.even >> 1) + (data_u0.odd >> 1);\n"
+    "uchar8 data_u8_1 = (data_u1.even >> 1) + (data_u1.odd >> 1);\n"
+};
+static const char get_data_v8_2[] = {
+    "uchar8 data_v8_0 = (data_v0.even >> 1) + (data_v0.odd >> 1);\n"
+    "uchar8 data_v8_1 = (data_v1.even >> 1) + (data_v1.odd >> 1);\n"
+};
+static const char store_u_i422_data_8_2[] = {
+    "dst_2_idx += out_2_offset;\n"
+    "vstore8(data_u8_0, 0, out_2 + dst_2_idx.x);\n"
+    "vstore8(data_u8_1, 0, out_2 + dst_2_idx.y);\n"
+};
+static const char store_v_i422_data_8_2[] = {
+    "dst_3_idx += out_3_offset;\n"
+    "vstore8(data_v8_0, 0, out_3 + dst_3_idx.x);\n"
+    "vstore8(data_v8_1, 0, out_3 + dst_3_idx.y);\n"
+};
+static const char store_u_i444_data_16_2[] = {
+    "dst_2_idx += out_2_offset;\n"
+    "vstore16(data_u0, 0, out_2 + dst_2_idx.x);\n"
+    "vstore16(data_u1, 0, out_2 + dst_2_idx.y);\n"
+};
+static const char store_v_i444_data_16_2[] = {
+    "dst_3_idx += out_3_offset;\n"
+    "vstore16(data_v0, 0, out_3 + dst_3_idx.x);\n"
+    "vstore16(data_v1, 0, out_3 + dst_3_idx.y);\n"
+};
+static const char store_yuyv_data_16_2[] = {
+    "uchar16 data_yuyv_0_0;\n"
+    "uchar16 data_yuyv_0_1;\n"
+    "uchar16 data_yuyv_1_0;\n"
+    "uchar16 data_yuyv_1_1;\n"
+    "data_yuyv_0_0.even = data_y0.lo;\n"
+    "data_yuyv_0_1.even = data_y0.hi;\n"
+    "data_yuyv_0_0.s159d = data_u8_0.lo;\n"
+    "data_yuyv_0_1.s159d = data_u8_0.hi;\n"
+    "data_yuyv_0_0.s37bf = data_v8_0.lo;\n"
+    "data_yuyv_0_1.s37bf = data_v8_0.hi;\n"
+    "data_yuyv_1_0.even = data_y1.lo;\n"
+    "data_yuyv_1_1.even = data_y1.hi;\n"
+    "data_yuyv_1_0.s159d = data_u8_1.lo;\n"
+    "data_yuyv_1_1.s159d = data_u8_1.hi;\n"
+    "data_yuyv_1_0.s37bf = data_v8_1.lo;\n"
+    "data_yuyv_1_1.s37bf = data_v8_1.hi;\n"
+    "vstore16(data_yuyv_0_0, 0, out + dst_idx.x);\n"
+    "vstore16(data_yuyv_0_1, 0, out + dst_idx.x + 16);\n"
+    "vstore16(data_yuyv_1_0, 0, out + dst_idx.y);\n"
+    "vstore16(data_yuyv_1_1, 0, out + dst_idx.y + 16);\n"
+};
+static const char store_uyvy_data_16_2[] = {
+    "uchar16 data_uyvy_0_0;\n"
+    "uchar16 data_uyvy_0_1;\n"
+    "uchar16 data_uyvy_1_0;\n"
+    "uchar16 data_uyvy_1_1;\n"
+    "data_uyvy_0_0.odd = data_y0.lo;\n"
+    "data_uyvy_0_1.odd = data_y0.hi;\n"
+    "data_uyvy_0_0.s048c = data_u8_0.lo;\n"
+    "data_uyvy_0_1.s048c = data_u8_0.hi;\n"
+    "data_uyvy_0_0.s26ae = data_v8_0.lo;\n"
+    "data_uyvy_0_1.s26ae = data_v8_0.hi;\n"
+    "data_uyvy_1_0.odd = data_y1.lo;\n"
+    "data_uyvy_1_1.odd = data_y1.hi;\n"
+    "data_uyvy_1_0.s048c = data_u8_1.lo;\n"
+    "data_uyvy_1_1.s048c = data_u8_1.hi;\n"
+    "data_uyvy_1_0.s26ae = data_v8_1.lo;\n"
+    "data_uyvy_1_1.s26ae = data_v8_1.hi;\n"
+    "vstore16(data_uyvy_0_0, 0, out + dst_idx.x);\n"
+    "vstore16(data_uyvy_0_1, 0, out + dst_idx.x + 16);\n"
+    "vstore16(data_uyvy_1_0, 0, out + dst_idx.y);\n"
+    "vstore16(data_uyvy_1_1, 0, out + dst_idx.y + 16);\n"
+};
+static const char store_vyuy_data_16_2[] = {
+    "uchar16 data_vyuy_0_0;\n"
+    "uchar16 data_vyuy_0_1;\n"
+    "uchar16 data_vyuy_1_0;\n"
+    "uchar16 data_vyuy_1_1;\n"
+    "data_vyuy_0_0.odd = data_y0.lo;\n"
+    "data_vyuy_0_1.odd = data_y0.hi;\n"
+    "data_vyuy_0_0.s048c = data_v8_0.lo;\n"
+    "data_vyuy_0_1.s048c = data_v8_0.hi;\n"
+    "data_vyuy_0_0.s26ae = data_u8_0.lo;\n"
+    "data_vyuy_0_1.s26ae = data_u8_0.hi;\n"
+    "data_vyuy_1_0.odd = data_y1.lo;\n"
+    "data_vyuy_1_1.odd = data_y1.hi;\n"
+    "data_vyuy_1_0.s048c = data_v8_1.lo;\n"
+    "data_vyuy_1_1.s048c = data_v8_1.hi;\n"
+    "data_vyuy_1_0.s26ae = data_u8_1.lo;\n"
+    "data_vyuy_1_1.s26ae = data_u8_1.hi;\n"
+    "vstore16(data_vyuy_0_0, 0, out + dst_idx.x);\n"
+    "vstore16(data_vyuy_0_1, 0, out + dst_idx.x + 16);\n"
+    "vstore16(data_vyuy_1_0, 0, out + dst_idx.y);\n"
+    "vstore16(data_vyuy_1_1, 0, out + dst_idx.y + 16);\n"
+};
+static const char store_uv_nv16_data_16_2[] = {
+    "uchar16 data_uv16_0;\n"
+    "uchar16 data_uv16_1;\n"
+    "data_uv16_0.even = data_u8_0;\n"
+    "data_uv16_0.odd = data_v8_0;\n"
+    "data_uv16_1.even = data_u8_1;\n"
+    "data_uv16_1.odd = data_v8_1;\n"
+    "dst_2_idx += out_2_offset;\n"
+    "vstore16(data_uv16_0, 0, out_2 + dst_2_idx.x);\n"
+    "vstore16(data_uv16_1, 0, out_2 + dst_2_idx.y);\n"
+};
+static const char store_uv_nv61_data_16_2[] = {
+    "uchar16 data_uv16_0;\n"
+    "uchar16 data_uv16_1;\n"
+    "data_uv16_0.even = data_v8_0;\n"
+    "data_uv16_0.odd = data_u8_0;\n"
+    "data_uv16_1.even = data_v8_1;\n"
+    "data_uv16_1.odd = data_u8_1;\n"
+    "dst_2_idx += out_2_offset;\n"
+    "vstore16(data_uv16_0, 0, out_2 + dst_2_idx.x);\n"
+    "vstore16(data_uv16_1, 0, out_2 + dst_2_idx.y);\n"
 };
 //convert nv12 to yuyv and store
 //data_uv is u/v interleaved and used both rows of yuyv data.
@@ -3125,16 +3512,99 @@ OCL_RESULT StoreDstData(OCL_PIXEL_FORMAT out_fmt, int cnt, char * out){
         }
 
     }else if(cnt == 16){
-        if(out_fmt == OCL_FORMAT_NV12){
-            strcat(out, store_y_data_16_2);
-            strcat(out, store_uv_data_16_2);
-        }else if(out_fmt == OCL_FORMAT_NV16){
-            strcat(out, store_y_data_16_2);
-            strcat(out, store_uv_data_16_2_line2);
+
+        //column 16, 2 lines
+        switch (out_fmt) {
+            case OCL_FORMAT_I420:
+                strcat(out, store_y_data_16_2);
+                strcat(out, get_data_u8);
+                strcat(out, store_u_i420_data_8);
+                strcat(out, get_data_v8);
+                strcat(out, store_v_i420_data_8);
+                break;
+            case OCL_FORMAT_YV12:
+                strcat(out, store_y_data_16_2);
+                strcat(out, get_data_v8);
+                strcat(out, store_v_yv12_data_8);
+                strcat(out, get_data_u8);
+                strcat(out, store_u_yv12_data_8);
+                break;
+            case OCL_FORMAT_NV12:
+                strcat(out, store_y_data_16_2);
+                strcat(out, get_data_u8);
+                strcat(out, get_data_v8);
+                strcat(out, store_uv_nv12_data_16);
+                break;
+            case OCL_FORMAT_NV21:
+                strcat(out, store_y_data_16_2);
+                strcat(out, get_data_u8);
+                strcat(out, get_data_v8);
+                strcat(out, store_uv_nv21_data_16);
+                break;
+            case OCL_FORMAT_I422:
+                strcat(out, store_y_data_16_2);
+                strcat(out, get_data_u8_2);
+                strcat(out, store_u_i422_data_8_2);
+                strcat(out, get_data_v8_2);
+                strcat(out, store_v_i422_data_8_2);
+                break;
+            case OCL_FORMAT_I444:
+                strcat(out, store_y_data_16_2);
+                strcat(out, store_u_i444_data_16_2);
+                strcat(out, store_v_i444_data_16_2);
+                break;
+            case OCL_FORMAT_YUYV:
+                strcat(out, get_data_u8_2);
+                strcat(out, get_data_v8_2);
+                strcat(out, store_yuyv_data_16_2);
+                break;
+            case OCL_FORMAT_UYVY:
+                strcat(out, get_data_u8_2);
+                strcat(out, get_data_v8_2);
+                strcat(out, store_uyvy_data_16_2);
+                break;
+            case OCL_FORMAT_VYUY:
+                strcat(out, get_data_u8_2);
+                strcat(out, get_data_v8_2);
+                strcat(out, store_vyuy_data_16_2);
+                break;
+            case OCL_FORMAT_NV16:
+                strcat(out, store_y_data_16_2);
+                strcat(out, get_data_u8_2);
+                strcat(out, get_data_v8_2);
+                strcat(out, store_uv_nv16_data_16_2);
+                break;
+            case OCL_FORMAT_NV61:
+                strcat(out, store_y_data_16_2);
+                strcat(out, get_data_u8_2);
+                strcat(out, get_data_v8_2);
+                strcat(out, store_uv_nv61_data_16_2);
+                break;
+            default:
+               AMSG("StoreDstData 16 unknown out_format=%d\n", out_fmt);
+               return OCL_BAD_PARAM;
         }
-        //do not support OCL_FORMAT_YUYV output when cnt is 16
     }
 
     AMSG("StoreDstData fmt=%d, cnt=%d SUCCESS\n", out_fmt, cnt);
+    return OCL_SUCCESS;
+}
+OCL_RESULT ConvertYUVRange(int range, int len, char * out){
+
+    if(!out || len != 16)
+        return OCL_BAD_PARAM;
+
+    if (range == YUV_RANGE_FULL_TO_LIMITED) {
+        strcat(out, range_full_to_limited_data_y_16_2);
+        strcat(out, range_full_to_limited_data_u_16_2);
+        strcat(out, range_full_to_limited_data_v_16_2);
+    } else if (range == YUV_RANGE_LIMITED_TO_FULL) {
+        strcat(out, range_limited_to_full_data_y_16_2);
+        strcat(out, range_limited_to_full_data_u_16_2);
+        strcat(out, range_limited_to_full_data_v_16_2);
+    } else {
+        return OCL_BAD_PARAM;
+    }
+
     return OCL_SUCCESS;
 }

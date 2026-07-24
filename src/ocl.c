@@ -1211,7 +1211,6 @@ OCL_RESULT UpdateKernelInfo(ImxOcl* ocl){
 
     switch(ocl->param.kernel_index){
         case NV12TILE_TO_NV12_INDEX:
-        case YUYV_TO_NV12_INDEX:
         case YUYV_COPY_INDEX:
             ocl->info.read_column = 8;
             ocl->info.read_row = 2;
@@ -1231,10 +1230,9 @@ OCL_RESULT UpdateKernelInfo(ImxOcl* ocl){
             ocl->info.read_column = 4;
             ocl->info.read_row = 2;
             break;
-        case I420_TO_NV12_INDEX:
+        case YUV_TO_YUV_INDEX:
         case NV12_TO_NV12_INDEX:
         case NV16_COPY_INDEX:
-        case NV16_TO_NV12_INDEX:
             ocl->info.read_column = 16;
             ocl->info.read_row = 2;
             break;

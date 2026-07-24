@@ -215,11 +215,34 @@ static bool isFormatSupported(bool input, OCL_PIXEL_FORMAT format){
     }
     return false;
 }
+static bool IdenticalColorspace(OCL_COLORSPACE in, OCL_COLORSPACE out){
+
+    if (OCL_COLORSPACE_DEFAULT == in)
+        in = OCL_COLORSPACE_BT601_625;
+
+    if (OCL_COLORSPACE_DEFAULT == out)
+        out = OCL_COLORSPACE_BT601_625;
+
+    return (in == out);
+}
+static int NeedConvertYUVRange(OCL_RANGE in_range, OCL_RANGE out_range){
+    int range = YUV_RANGE_NO_CONVERT;
+    //full to limited
+    if(in_range == OCL_RANGE_FULL && out_range != OCL_RANGE_FULL)
+        range = YUV_RANGE_FULL_TO_LIMITED;
+    //limited to full
+    else if(out_range == OCL_RANGE_FULL && in_range != OCL_RANGE_FULL)
+        range = YUV_RANGE_LIMITED_TO_FULL;
+
+    return range;
+}
 static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
 
     int out_index = -1;
     int out_index2 = -1;
     bool scale = false;
+    bool copy = false;
+
     if(!in_fmt || !out_fmt)
         return out_index;
 
@@ -230,6 +253,14 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
 
     if(src_w != tar_w || src_h != tar_h)
         scale = true;
+
+    if (!scale && in_fmt->format == out_fmt->format
+        && (YUV_RANGE_NO_CONVERT == NeedConvertYUVRange(in_fmt->range, out_fmt->range))
+        && IdenticalColorspace(in_fmt->colorspace, out_fmt->colorspace)
+        && in_fmt->rotate == 0 && out_fmt->rotate == 0
+        && in_fmt->interlace == 0) {
+        copy = true;
+    }
 
     switch(in_fmt->format){
         case OCL_FORMAT_RGBA8888:
@@ -242,10 +273,8 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
         }
         case OCL_FORMAT_NV12:
         {
-            if(out_fmt->format == OCL_FORMAT_NV12){
-                //if(in_fmt->range != out_fmt->range || in_fmt->interlace > 0)
+            if(copy)
                 out_index = NV12_TO_NV12_INDEX;
-            }
             break;
         }
         case OCL_FORMAT_NV12_TILED:
@@ -262,28 +291,14 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
         }
         case OCL_FORMAT_YUYV:
         {
-            if(out_fmt->format == OCL_FORMAT_NV12){
-                out_index = YUYV_TO_NV12_INDEX;
-            }else if(out_fmt->format == OCL_FORMAT_YUYV){
+            if(copy)
                 out_index = YUYV_COPY_INDEX;
-            }
-            break;
-        }
-        case OCL_FORMAT_I420:
-        {
-            if(out_fmt->format == OCL_FORMAT_NV12){
-                if(in_fmt->colorspace <= OCL_COLORSPACE_BT709)
-                    out_index = I420_TO_NV12_INDEX;
-            }
             break;
         }
         case OCL_FORMAT_NV16:
         {
-            if(out_fmt->format == OCL_FORMAT_NV16){
+            if(copy)
                 out_index = NV16_COPY_INDEX;
-            }else if(out_fmt->format == OCL_FORMAT_NV12){
-                out_index = NV16_TO_NV12_INDEX;
-            }
             break;
         }
         case OCL_FORMAT_BGR888:
@@ -304,16 +319,24 @@ static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
             break;
     }
 
-    AMSG("GetKernelIndex 1 index=%d\n", out_index);
+    AMSG("GetKernelIndex 1 index=%d scale=%d, copy=%d\n", out_index, scale, copy);
     if(out_index == NV12TILE_TO_NV12_INDEX || out_index == NV15TILE_TO_NV12_INDEX)
         return out_index;
 
+    //do not support color space change when both input and output buffer if YUV
+    //do not support interlace mode except NV12TILE_TO_NV12_INDEX
+    if (isYUVFormat(in_fmt->format) && isYUVFormat(out_fmt->format)) {
+        if(!IdenticalColorspace(in_fmt->colorspace, out_fmt->colorspace) || in_fmt->interlace)
+            return -1;
+    }
 
     //default scale index
     if (!scale) {
         if (isYUVFormat(in_fmt->format)) {
             if(isRGBFormat(out_fmt->format))
                 out_index2 = YUV_TO_RGB_INDEX;
+            else
+                out_index2 = YUV_TO_YUV_INDEX;
         } else if (isRGBFormat(in_fmt->format)) {
             if(isYUVFormat(out_fmt->format))
                 out_index2 = RGB_TO_YUV_INDEX;
@@ -364,17 +387,6 @@ static int GetKernelColorAndRangeParam(OCL_FORMAT * fmt){
         tar_format |= 0x2;
 
     return tar_format;
-}
-static int NeedConvertYUVRange(OCL_RANGE in_range, OCL_RANGE out_range){
-    int range = 0;
-    //full to limited
-    if(in_range == OCL_RANGE_FULL && out_range != OCL_RANGE_FULL)
-        range = 1;
-    //limited to full
-    else if(out_range == OCL_RANGE_FULL && in_range != OCL_RANGE_FULL)
-        range = 2;
-
-    return range;
 }
 static OCL_RESULT ConfigureBufInfo(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, ImxOclParam * out) {
 
@@ -510,27 +522,18 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
             out->range_color = GetKernelColorAndRangeParam(out_fmt);
             break;
         }
-        case I420_TO_NV12_INDEX:{
-            //read 2 lines in one workitem
-            out->width = (width+15)/16;
-            out->height = (height+1)/2;
-            out->interlace = in_fmt->interlace;
-            out->range_color = NeedConvertYUVRange(in_fmt->range, out_fmt->range);
-            break;
-        }
-        case YUYV_TO_NV12_INDEX:{
-            out->width = (width+7)/8;
-            out->height = (height+1)/2;
-            out->interlace = in_fmt->interlace;
-            out->range_color = NeedConvertYUVRange(in_fmt->range, out_fmt->range);
-            break;
-        }
         case YUV_TO_RGB_INDEX:
         {
             //8 pixel each time, 4 in first column, 4 in second column
             out->width = (width+3)/4;
             out->height = height/2;
             out->range_color = GetKernelColorAndRangeParam(in_fmt);
+            break;
+        }
+        case YUV_TO_YUV_INDEX:{
+            out->width = (width+15)/16;
+            out->height = (height+1)/2;
+            out->range_color = NeedConvertYUVRange(in_fmt->range, out_fmt->range);
             break;
         }
         case RGBA_TO_RGB_INDEX:
@@ -541,24 +544,16 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
             out->height = height/2;
             break;
         }
-        case NV12_TO_NV12_INDEX:{
+        case NV12_TO_NV12_INDEX:
+        case NV16_COPY_INDEX:
+        {
             out->width = (width+15)/16;
             out->height = (height+1)/2;
-            out->interlace = in_fmt->interlace;
-            out->range_color = NeedConvertYUVRange(in_fmt->range, out_fmt->range);
             break;
         }
         case YUYV_COPY_INDEX:{
             //read 2 lines in one workitem
             out->width = (width+7)/8;
-            out->height = (height+1)/2;
-            break;
-        }
-        case NV16_COPY_INDEX:
-        case NV16_TO_NV12_INDEX:
-        {
-            //read 2 lines in one workitem
-            out->width = (width+15)/16;
             out->height = (height+1)/2;
             break;
         }
@@ -669,6 +664,7 @@ static OCL_RESULT CheckFormat(OCL_FORMAT * fmt){
     if (fmt->colorspace == OCL_COLORSPACE_BT2020) {
         return OCL_BAD_PARAM;
     }
+
     return OCL_SUCCESS;
 }
 static OCL_RESULT CalculateBufSize(OCLInstance * ins, bool input, OCL_FORMAT * fmt){
