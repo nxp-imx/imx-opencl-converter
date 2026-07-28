@@ -130,42 +130,6 @@ static const char convert_nv15_tile_to_nv12_func[] = {
     "ten_to_eight(in + src_idx.y, out + dst_idx.y, byte_loc, src_x);\n"
     "ten_to_eight(in_2 + in_2_offset + src_2_idx, out_2 + out_2_offset + dst_2_idx, byte_loc, src_x);\n"
 };
-static const char rgba_to_rgb_func[] = {
-	"uchar16 data_rgba = vload16(0, in + src_idx.x);\n"
-	"uchar16 data_rgba_2 = vload16(0, in + src_idx.y);\n"
-	"vstore8(data_rgba.s01245689, 0, out + dst_idx.x);\n"
-	"vstore4(data_rgba.sacde, 0, out + dst_idx.x + 8);\n"
-	"vstore8(data_rgba_2.s01245689, 0, out + dst_idx.y);\n"
-	"vstore4(data_rgba_2.sacde, 0, out + dst_idx.y + 8);\n"
-};
-static const char bgr_to_rgb_func[] = {
-    "uchar16 data_bgr;\n"
-    "uchar16 data_bgr_2;\n"
-    "data_bgr.lo = vload8(0, in + src_idx.x);\n"
-    "data_bgr.s89ab = vload4(0, in + src_idx.x + 8);\n"
-    "data_bgr_2.lo = vload8(0, in + src_idx.y);\n"
-    "data_bgr_2.s89ab = vload4(0, in + src_idx.y + 8);\n"
-    "vstore8(data_bgr.s21054387, 0, out + dst_idx.x);\n"
-    "vstore4(data_bgr.s6ba9, 0, out + dst_idx.x + 8);\n"
-    "vstore8(data_bgr_2.s21054387, 0, out + dst_idx.y);\n"
-    "vstore4(data_bgr_2.s6ba9, 0, out + dst_idx.y + 8);\n"
-};
-static const char sbggr10_to_rgb_func[] = {
-    "ushort4 data_sbggr = vload4(0, (__global const ushort *)(in + src_idx.x));\n"
-    "ushort4 data_sbggr_2 = vload4(0, (__global const ushort *)(in + src_idx.y));\n"
-    "ushort4 data_short = (data_sbggr & (ushort4)(0x3FFu)) >> (ushort4)(2);\n"
-    "ushort4 data_short2 = (data_sbggr_2 & (ushort4)(0x3FFu)) >> (ushort4)(2);\n"
-    "uchar4 data_0 = convert_uchar4(data_short);\n"
-    "uchar4 data_1 = convert_uchar4(data_short2);\n"
-    "uchar8 data_rgb_8 = (uchar8)(data_1.y, data_0.y, data_0.x, data_1.y, data_0.y, data_0.x, data_1.w, data_0.w );\n"
-    "uchar4 data_rgb_4 = (uchar4)(data_0.z, data_1.w, data_0.w, data_0.z);\n"
-    "uchar8 data_rgb_8_2 = (uchar8)(data_1.y, data_1.x, data_0.x, data_1.y, data_1.x, data_0.x, data_1.w, data_1.z );\n"
-    "uchar4 data_rgb_4_2 = (uchar4)(data_0.z, data_1.w, data_1.z, data_0.z);\n"
-    "vstore8(data_rgb_8, 0, out + dst_idx.x);\n"
-    "vstore4(data_rgb_4, 0, out + dst_idx.x + 8);\n"
-    "vstore8(data_rgb_8_2, 0, out + dst_idx.y);\n"
-    "vstore4(data_rgb_4_2, 0, out + dst_idx.y + 8);\n"
-};
 static const char call_get_scale_data_from_4_coordinates_func[] = {
     "uchar3 dst_bytes = get_scale_data_from_4_coordinates(data_yuv_0, data_yuv_1, data_yuv_2, data_yuv_3, a, b);\n"
 };
@@ -320,6 +284,16 @@ static const char convert_data_yuv_uchar4_4_2[] = {
     "uchar4 data_uv = convert_uchar4_sat_rte(data_uv_f);\n"
     "uchar4 data_y0 = data_y.lo;\n"
     "uchar4 data_y1 = data_y.hi;\n"
+};
+static const char copy_rgb_to_dst_bytes_8[] = {
+    "uchar3 dst_bytes_0 = data_rgb_0;\n"
+    "uchar3 dst_bytes_1 = data_rgb_1;\n"
+    "uchar3 dst_bytes_2 = data_rgb_2;\n"
+    "uchar3 dst_bytes_3 = data_rgb_3;\n"
+    "uchar3 dst_bytes_4 = data_rgb_4;\n"
+    "uchar3 dst_bytes_5 = data_rgb_5;\n"
+    "uchar3 dst_bytes_6 = data_rgb_6;\n"
+    "uchar3 dst_bytes_7 = data_rgb_7;\n"
 };
 
 __attribute__ ((unused)) static const char DEBUG_STR[] = {
@@ -514,25 +488,33 @@ static const char yuyv_to_yuyv_scale2_func[] = {
 "dst_bytes = dst_bytes >> 2;\n"
 "vstore16(convert_uchar16(dst_bytes), 0, out + dst_idx);\n"
 };
-//copy kernel, dst_idx are identical to src_idx, so read from dst_idx directly
 static const char nv12_to_nv12_func[] = {
-"uchar16 data_y0 = vload16(0, in + dst_idx.x);\n"
-"uchar16 data_y1 = vload16(0, in + dst_idx.y);\n"
-"uchar16 data_uv = vload16(0, in_2 + in_2_offset + dst_2_idx);\n"
+"uchar16 data_y0 = vload16(0, in + src_idx.x);\n"
+"uchar16 data_y1 = vload16(0, in + src_idx.y);\n"
+"uchar16 data_uv = vload16(0, in_2 + in_2_offset + src_2_idx);\n"
 "vstore16(data_y0, 0, out + dst_idx.x);\n"
 "vstore16(data_y1, 0, out + dst_idx.y);\n"
 "vstore16(data_uv, 0, out_2 + out_2_offset + dst_2_idx);\n"
 };
-//copy kernel, dst_idx are identical to src_idx, so read from dst_idx directly
 static const char nv16_to_nv16_func[] = {
-"uchar16 data_y0 = vload16(0, in + dst_idx.x);\n"
-"uchar16 data_y1 = vload16(0, in + dst_idx.y);\n"
-"uchar16 data_uv0 = vload16(0, in_2 + in_2_offset + dst_2_idx.x);\n"
-"uchar16 data_uv1 = vload16(0, in_2 + in_2_offset + dst_2_idx.y);\n"
+"uchar16 data_y0 = vload16(0, in + src_idx.x);\n"
+"uchar16 data_y1 = vload16(0, in + src_idx.y);\n"
+"uchar16 data_uv0 = vload16(0, in_2 + in_2_offset + src_2_idx.x);\n"
+"uchar16 data_uv1 = vload16(0, in_2 + in_2_offset + src_2_idx.y);\n"
 "vstore16(data_y0, 0, out + dst_idx.x);\n"
 "vstore16(data_y1, 0, out + dst_idx.y);\n"
 "vstore16(data_uv0, 0, out_2 + out_2_offset + dst_2_idx.x);\n"
 "vstore16(data_uv1, 0, out_2 + out_2_offset + dst_2_idx.y);\n"
+};
+static const char sbggr10_to_sbggr10_func[] = {
+"uchar16 data_0_0 = vload16(0, in + src_idx.x);\n"
+"uchar16 data_0_1 = vload16(0, in + src_idx.x + 16);\n"
+"uchar16 data_1_0 = vload16(0, in + src_idx.y);\n"
+"uchar16 data_1_1 = vload16(0, in + src_idx.y + 16);\n"
+"vstore16(data_0_0, 0, out + dst_idx.x);\n"
+"vstore16(data_0_1, 0, out + dst_idx.x + 16);\n"
+"vstore16(data_1_0, 0, out + dst_idx.y);\n"
+"vstore16(data_1_1, 0, out + dst_idx.y + 16);\n"
 };
 OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
     OCL_RESULT ret = OCL_SUCCESS;
@@ -769,9 +751,7 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
 
             break;
         }
-        case RGBA_TO_RGB_INDEX:
-        case BGR_TO_RGB_INDEX:
-        case SBGGR10_TO_RGB_INDEX:
+        case RGB_TO_RGB_INDEX:
         {
 
             if(OCL_SUCCESS != AddBufferInfoMacro(info, info->header_struct))
@@ -796,12 +776,13 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
             if(OCL_SUCCESS != GetDstDataIndex(info->out_fmt, out_plane_num, info->read_row, info->out_bytes, info->body))
                 return OCL_FAIL;
 
-            if(index == RGBA_TO_RGB_INDEX)
-                strcat(info->body, rgba_to_rgb_func);
-            else if(index == BGR_TO_RGB_INDEX)
-                strcat(info->body, bgr_to_rgb_func);
-            else if(index == SBGGR10_TO_RGB_INDEX)
-                strcat(info->body, sbggr10_to_rgb_func);
+            if(OCL_SUCCESS != LoadSrcDataRGB(info->in_fmt, 8, info->body))
+                return OCL_FAIL;
+
+            strcat(info->body, copy_rgb_to_dst_bytes_8);
+
+            if(OCL_SUCCESS != StoreDstData(info->out_fmt, 8, info->body))
+                return OCL_FAIL;
 
             break;
         }
@@ -989,6 +970,7 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
         }
         case NV12_TO_NV12_INDEX:
         case NV16_COPY_INDEX:
+        case SBGGR10_COPY_INDEX:
         {
             //buffer info macro
             if(OCL_SUCCESS != AddBufferInfoMacro(info, info->header_struct))
@@ -1005,6 +987,10 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
             if(OCL_SUCCESS != UpdateIndexCrop(info->body))
                 return OCL_FAIL;
 
+            //get source index
+            if(OCL_SUCCESS != GetSrcDataIndex(info->in_fmt, in_plane_num, 2, false, info->body))
+                return OCL_FAIL;
+
             //get dst index
             if(OCL_SUCCESS != GetDstDataIndex(info->out_fmt, out_plane_num, info->read_row, info->out_bytes, info->body))
                 return OCL_FAIL;
@@ -1013,6 +999,8 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
                 strcat(info->body, nv12_to_nv12_func);
             } else if (index == NV16_COPY_INDEX) {
                 strcat(info->body, nv16_to_nv16_func);
+            } else if (index == SBGGR10_COPY_INDEX) {
+                strcat(info->body, sbggr10_to_sbggr10_func);
             }
 
             break;

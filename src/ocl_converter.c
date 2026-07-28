@@ -165,6 +165,7 @@ static const OCL_PIXEL_FORMAT g_opencl_output_format[]={
     OCL_FORMAT_BGR888,
     OCL_FORMAT_GBR888,
     OCL_FORMAT_RGBP888,//plane 3
+    OCL_FORMAT_SBGGR10,
     OCL_FORMAT_I420,//plane 3
     OCL_FORMAT_YV12,//plane 3
     OCL_FORMAT_NV12,//plane 2
@@ -238,140 +239,95 @@ static int NeedConvertYUVRange(OCL_RANGE in_range, OCL_RANGE out_range){
 }
 static int GetKernelIndex(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt){
 
-    int out_index = -1;
-    int out_index2 = -1;
-    bool scale = false;
-    bool copy = false;
-
     if(!in_fmt || !out_fmt)
-        return out_index;
+        return -1;
 
-    int src_w = in_fmt->right - in_fmt->left;
-    int src_h = in_fmt->bottom - in_fmt->top;
-    int tar_w = out_fmt->right - out_fmt->left;
-    int tar_h = out_fmt->bottom - out_fmt->top;
+    const int src_w = in_fmt->right - in_fmt->left;
+    const int src_h = in_fmt->bottom - in_fmt->top;
+    const int tar_w = out_fmt->right - out_fmt->left;
+    const int tar_h = out_fmt->bottom - out_fmt->top;
 
-    if(src_w != tar_w || src_h != tar_h)
-        scale = true;
+    const bool need_resize = (src_w != tar_w) || (src_h != tar_h);
+    const bool need_geometry = need_resize || (in_fmt->rotate > 0);
 
-    if (!scale && in_fmt->format == out_fmt->format
+    const bool in_is_yuv  = isYUVFormat(in_fmt->format);
+    const bool in_is_rgb  = isRGBFormat(in_fmt->format);
+    const bool out_is_yuv = isYUVFormat(out_fmt->format);
+    const bool out_is_rgb = isRGBFormat(out_fmt->format);
+
+    if(in_fmt->format == OCL_FORMAT_NV12_TILED && out_fmt->format == OCL_FORMAT_NV12){
+        AMSG("GetKernelIndex end index=%d\n", NV12TILE_TO_NV12_INDEX);
+        return NV12TILE_TO_NV12_INDEX;
+    }
+    if(in_fmt->format == OCL_FORMAT_NV15_TILED && out_fmt->format == OCL_FORMAT_NV12){
+        AMSG("GetKernelIndex end index=%d\n", NV15TILE_TO_NV12_INDEX);
+        return NV15TILE_TO_NV12_INDEX;
+    }
+
+    const bool can_copy = !need_resize
+        && in_fmt->format == out_fmt->format
         && (YUV_RANGE_NO_CONVERT == NeedConvertYUVRange(in_fmt->range, out_fmt->range))
         && IdenticalColorspace(in_fmt->colorspace, out_fmt->colorspace)
         && in_fmt->rotate == 0 && out_fmt->rotate == 0
-        && in_fmt->interlace == 0) {
-        copy = true;
+        && in_fmt->interlace == 0;
+
+    if(can_copy){
+        int copy_index = -1;
+        switch(in_fmt->format){
+            case OCL_FORMAT_NV12:
+                copy_index = NV12_TO_NV12_INDEX;
+                break;
+            case OCL_FORMAT_YUYV:
+                copy_index = YUYV_COPY_INDEX;
+                break;
+            case OCL_FORMAT_NV16:
+                copy_index = NV16_COPY_INDEX;
+                break;
+            case OCL_FORMAT_SBGGR10:
+                copy_index = SBGGR10_COPY_INDEX;
+                break;
+            default:
+                break;
+        }
+        if(copy_index != -1){
+            AMSG("GetKernelIndex copy end index=%d\n", copy_index);
+            return copy_index;
+        }
     }
 
-    switch(in_fmt->format){
-        case OCL_FORMAT_RGBA8888:
-        case OCL_FORMAT_RGBX8888:
-        {
-            if(out_fmt->format == OCL_FORMAT_RGB888) {
-                out_index = RGBA_TO_RGB_INDEX;
-            }
-            break;
-        }
-        case OCL_FORMAT_NV12:
-        {
-            if(copy)
-                out_index = NV12_TO_NV12_INDEX;
-            break;
-        }
-        case OCL_FORMAT_NV12_TILED:
-        {
-            if(out_fmt->format == OCL_FORMAT_NV12)
-                out_index = NV12TILE_TO_NV12_INDEX;
-            break;
-        }
-        case OCL_FORMAT_NV15_TILED:
-        {
-            if(out_fmt->format == OCL_FORMAT_NV12)
-                out_index = NV15TILE_TO_NV12_INDEX;
-            break;
-        }
-        case OCL_FORMAT_YUYV:
-        {
-            if(copy)
-                out_index = YUYV_COPY_INDEX;
-            break;
-        }
-        case OCL_FORMAT_NV16:
-        {
-            if(copy)
-                out_index = NV16_COPY_INDEX;
-            break;
-        }
-        case OCL_FORMAT_BGR888:
-        {
-            if(out_fmt->format == OCL_FORMAT_RGB888) {
-                out_index = BGR_TO_RGB_INDEX;
-            }
-            break;
-        }
-        case OCL_FORMAT_SBGGR10:
-        {
-            if(out_fmt->format == OCL_FORMAT_RGB888){
-                out_index = SBGGR10_TO_RGB_INDEX;
-            }
-            break;
-        }
-        default:
-            break;
-    }
-
-    AMSG("GetKernelIndex 1 index=%d scale=%d, copy=%d\n", out_index, scale, copy);
-    if(out_index == NV12TILE_TO_NV12_INDEX || out_index == NV15TILE_TO_NV12_INDEX)
-        return out_index;
-
-    //do not support color space change when both input and output buffer if YUV
-    //do not support interlace mode except NV12TILE_TO_NV12_INDEX
-    if (isYUVFormat(in_fmt->format) && isYUVFormat(out_fmt->format)) {
+    // YUV -> YUV conversions do not support colorspace change or interlace
+    if(in_is_yuv && out_is_yuv){
         if(!IdenticalColorspace(in_fmt->colorspace, out_fmt->colorspace) || in_fmt->interlace)
             return -1;
     }
 
-    //default scale index
-    if (!scale) {
-        if (isYUVFormat(in_fmt->format)) {
-            if(isRGBFormat(out_fmt->format))
-                out_index2 = YUV_TO_RGB_INDEX;
-            else
-                out_index2 = YUV_TO_YUV_INDEX;
-        } else if (isRGBFormat(in_fmt->format)) {
-            if(isYUVFormat(out_fmt->format))
-                out_index2 = RGB_TO_YUV_INDEX;
-        }
+    // do not support sbggr10 output unless copy kernel
+    if (out_fmt->format == OCL_FORMAT_SBGGR10)
+        return -1;
+
+    int out_index = -1;
+    if(in_is_yuv){
+        if(out_is_rgb)
+            out_index = need_geometry ? YUV_TO_RGB_SCALE_INDEX : YUV_TO_RGB_INDEX;
+        else
+            out_index = need_geometry ? YUV_TO_YUV_SCALE_INDEX : YUV_TO_YUV_INDEX;
+    }else if(in_is_rgb){
+        if(out_is_yuv)
+            out_index = need_geometry ? RGB_TO_YUV_SCALE_INDEX : RGB_TO_YUV_INDEX;
+        else
+            out_index = need_geometry ? RGB_TO_RGB_SCALE_INDEX : RGB_TO_RGB_INDEX;
     }
 
-    if (out_index2 == -1) {
-        //default scale index
-        if(isYUVFormat(in_fmt->format)){
-            if(isYUVFormat(out_fmt->format))
-                out_index2 = YUV_TO_YUV_SCALE_INDEX;
-            else
-                out_index2 = YUV_TO_RGB_SCALE_INDEX;
-        }else if(isRGBFormat(in_fmt->format)){
-            if(isYUVFormat(out_fmt->format))
-                out_index2 = RGB_TO_YUV_SCALE_INDEX;
-            else
-                out_index2 = RGB_TO_RGB_SCALE_INDEX;
-        }
+    if(need_geometry
+        && in_fmt->format == OCL_FORMAT_YUYV && out_fmt->format == OCL_FORMAT_YUYV
+        && tar_w * 2 == src_w && tar_h * 2 == src_h){
+        out_index = YUYV_TO_YUYV_SCALE2_INDEX;
     }
-
-    if(src_w != tar_w || src_h != tar_h || in_fmt->rotate > 0){
-        out_index = out_index2;
-
-        if(in_fmt->format == OCL_FORMAT_YUYV && out_fmt->format == OCL_FORMAT_YUYV &&
-            tar_w * 2 == src_w && tar_h * 2 == src_h)
-            out_index = YUYV_TO_YUYV_SCALE2_INDEX;
-    }
-
-    if (out_index == -1 && out_index2 > 0)
-        out_index = out_index2;
 
     AMSG("GetKernelIndex end index=%d\n", out_index);
     return out_index;
 }
+
 static int GetKernelColorAndRangeParam(OCL_FORMAT * fmt){
 
     //for tar_format, bit 0x1 is range, bit 0x2 is BT709
@@ -536,9 +492,7 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
             out->range_color = NeedConvertYUVRange(in_fmt->range, out_fmt->range);
             break;
         }
-        case RGBA_TO_RGB_INDEX:
-        case BGR_TO_RGB_INDEX:
-        case SBGGR10_TO_RGB_INDEX:
+        case RGB_TO_RGB_INDEX:
         {
             out->width = (width+3)/4;
             out->height = height/2;
@@ -546,6 +500,7 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
         }
         case NV12_TO_NV12_INDEX:
         case NV16_COPY_INDEX:
+        case SBGGR10_COPY_INDEX:
         {
             out->width = (width+15)/16;
             out->height = (height+1)/2;

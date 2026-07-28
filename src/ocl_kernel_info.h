@@ -21,12 +21,11 @@ enum {
     YUV_TO_RGB_INDEX,
     RGB_TO_YUV_INDEX,
     YUV_TO_YUV_INDEX,
-    RGBA_TO_RGB_INDEX,
-    BGR_TO_RGB_INDEX,
-    SBGGR10_TO_RGB_INDEX,
+    RGB_TO_RGB_INDEX,
     NV12_TO_NV12_INDEX,//copy
     YUYV_COPY_INDEX,//copy
     NV16_COPY_INDEX,//copy
+    SBGGR10_COPY_INDEX,
 
     YUV_TO_RGB_SCALE_INDEX,//for scale index 18
     RGB_TO_RGB_SCALE_INDEX,//for scale index 19
@@ -100,7 +99,6 @@ OCL_RESULT ReleaseKernelInfo(ImxOclKernelInfo* info);
 
 OCL_RESULT AddBufferInfoMacro(ImxOclKernelInfo* info, char * out);
 OCL_RESULT AddGetSrcCoordinateFunc(ImxOclKernelInfo* info, char * out);
-OCL_RESULT CallGetRotateSrcCoordinateFunc(char * out);
 
 OCL_RESULT AddWorkgroupIndex(ImxOclKernelInfo* info, char * out);
 OCL_RESULT UpdateIndexCrop(char * out);
