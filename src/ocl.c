@@ -468,6 +468,7 @@ OCL_RESULT CreateKernel(ImxOcl* ocl, const ImxOclKernel * table, int num){
             if (kernel == NULL)
             {
                 AMSG("clCreateKernel failed err=%d\n",err);
+                free(kernel_ptr);
                 ReleaseKernel(ocl);
                 return OCL_INVALID_OPS;
             }
@@ -485,7 +486,7 @@ OCL_RESULT CreateDynamicKernel(ImxOcl* ocl, const char * name){
 
     cl_int err = CL_SUCCESS;
 
-    if(!ocl || !name || ocl->kernel_alloc_num < 1)
+    if(!ocl || !name || !ocl->kernel || ocl->kernel_alloc_num < 1)
         return OCL_BAD_PARAM;
 
     int index = ocl->kernel_alloc_num - 1;
@@ -538,7 +539,7 @@ static OCL_RESULT CreateMemObjects(ImxOcl* ocl, OCL_PORT port, OCL_BUFFER* buf){
     if(!ocl || !buf)
         return OCL_BAD_PARAM;
 
-    if (port < 0 || port >= OCL_PORT_TYPE_TOTAL)
+    if (port >= OCL_PORT_TYPE_TOTAL)
         return OCL_BAD_PARAM;
 
     if (buf->plane_num > OCL_MAX_PLANE_NUM)
@@ -734,7 +735,7 @@ __attribute__ ((unused)) static OCL_RESULT CreateImageObjects(ImxOcl* ocl, OCL_P
     if(!ocl || !buf)
         return OCL_BAD_PARAM;
 
-    if(port < 0 || port >= OCL_PORT_TYPE_TOTAL)
+    if (port >= OCL_PORT_TYPE_TOTAL)
         return OCL_BAD_PARAM;
 
     if(buf->plane_num > OCL_MAX_PLANE_NUM)
@@ -1521,8 +1522,12 @@ OCL_RESULT OpenCLConvert(ImxOcl* ocl, OCL_BUFFER* in_buf, OCL_BUFFER* out_buf){
         errNum |= clGetEventProfilingInfo(out_event, CL_PROFILING_COMMAND_END, sizeof(cl_ulong),
             &end_ts, &return_bytes);
 
-        ocl->kernel_run_time += (end_ts - queued_ts)/1000;
-        ocl->kernel_exe_time += (end_ts - start_ts)/1000;
+        if(errNum != CL_SUCCESS){
+            AMSG("clGetEventProfilingInfo failed errNum=%d\n", errNum);
+        } else {
+            ocl->kernel_run_time += (end_ts - queued_ts)/1000;
+            ocl->kernel_exe_time += (end_ts - start_ts)/1000;
+        }
     }
 
     clReleaseEvent(out_event);

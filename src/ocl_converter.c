@@ -860,6 +860,11 @@ OCL_RESULT OCL_SetParam(OCL_HANDLE handle, OCL_PARAM_INDEX index, void * param){
 
     ins = (OCLInstance *)handle;
 
+    if(!ins->ocl){
+        AMSG("OCL_SetParam fail ocl is NULL");
+        return OCL_BAD_PARAM;
+    }
+
     switch(index){
         case OCL_PARAM_INDEX_INPUT_FORMAT:{
             OCL_FORMAT* fmt = (OCL_FORMAT*)param;
