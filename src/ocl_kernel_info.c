@@ -384,8 +384,9 @@ OCL_RESULT AddBufferInfoMacro(ImxOclKernelInfo* info, char * out){
         info->dst_info.width == 0 || info->dst_info.height == 0)
         return OCL_BAD_PARAM;
 
+    int written;
     memset(tmp_struct, 0, MAX_STRUCT);
-    snprintf(tmp_struct, MAX_STRUCT, BufferInfoHeader, info->src_info.width, info->src_info.height,
+    written = snprintf(tmp_struct, MAX_STRUCT, BufferInfoHeader, info->src_info.width, info->src_info.height,
          info->src_info.left, info->src_info.right,
          info->src_info.top, info->src_info.bottom,
          info->src_info.stride, 
@@ -393,6 +394,10 @@ OCL_RESULT AddBufferInfoMacro(ImxOclKernelInfo* info, char * out){
          info->dst_info.left, info->dst_info.right,
          info->dst_info.top, info->dst_info.bottom,
          info->dst_info.stride, info->padding_value);
+    if(written < 0 || written >= MAX_STRUCT){
+        AMSG("AddBufferInfoMacro snprintf failed or truncated");
+        return OCL_FAIL;
+    }
 
     memcpy(out, tmp_struct, MAX_STRUCT);
     AMSG("AddBufferInfoMacro success");
@@ -413,19 +418,24 @@ static const char get_y_with_group[] = {
 OCL_RESULT AddWorkgroupIndex(ImxOclKernelInfo* info, char * out){
 
     char tmp_buf[128];
+    int written;
     if (!info || !out)
         return OCL_BAD_PARAM;
 
     if(info->read_column > 1){
         memset(tmp_buf, 0, 128);
-        sprintf(tmp_buf, get_x_with_group, info->read_column);
+        written = snprintf(tmp_buf, sizeof(tmp_buf), get_x_with_group, info->read_column);
+        if(written < 0 || written >= (int)sizeof(tmp_buf))
+            return OCL_FAIL;
         strcpy(out, tmp_buf);
     }else
         strcpy(out, get_x);
 
     if(info->read_row > 1){
         memset(tmp_buf, 0, 128);
-        sprintf(tmp_buf, get_y_with_group, info->read_row);
+        written = snprintf(tmp_buf, sizeof(tmp_buf), get_y_with_group, info->read_row);
+        if(written < 0 || written >= (int)sizeof(tmp_buf))
+            return OCL_FAIL;
         strcat(out, tmp_buf);
     }else{
         strcat(out, get_y);
@@ -1813,8 +1823,11 @@ OCL_RESULT GetDstDataIndex(OCL_PIXEL_FORMAT out_fmt, int out_plane_num, int row,
 
     if(out_bytes > 1){
         char tmp_buf[128];
+        int written;
         memset(tmp_buf, 0, 128);
-        sprintf(tmp_buf, update_dst_idx_bytes, out_bytes);
+        written = snprintf(tmp_buf, sizeof(tmp_buf), update_dst_idx_bytes, out_bytes);
+        if(written < 0 || written >= (int)sizeof(tmp_buf))
+            return OCL_FAIL;
         strcat(out, tmp_buf);
     }
 
@@ -1881,8 +1894,11 @@ OCL_RESULT GetDstDataIndexNoCrop(OCL_PIXEL_FORMAT out_fmt, int out_plane_num, in
 
     if(out_bytes > 1){
         char tmp_buf[128];
+        int written;
         memset(tmp_buf, 0, 128);
-        sprintf(tmp_buf, update_dst_idx_bytes, out_bytes);
+        written = snprintf(tmp_buf, sizeof(tmp_buf), update_dst_idx_bytes, out_bytes);
+        if(written < 0 || written >= (int)sizeof(tmp_buf))
+            return OCL_FAIL;
         strcat(out, tmp_buf);
     }
 

@@ -399,6 +399,9 @@ OCL_RESULT CreateProgramForOneKernel(ImxOcl* ocl, char * kernel){
             0, NULL, &log_size);
 
         AMSG("Load Failed error=%d log_size=%u \n  ", cl_ret, (uint)log_size);
+        if(log_size == 0 || log_size > MAX_FILE_SIZE){
+            return OCL_INVALID_OPS;
+        }
         char * build_log = (char* )malloc((log_size+1));
         if(build_log == NULL)
             return OCL_INVALID_OPS;
@@ -487,6 +490,9 @@ OCL_RESULT CreateDynamicKernel(ImxOcl* ocl, const char * name){
     cl_int err = CL_SUCCESS;
 
     if(!ocl || !name || !ocl->kernel || ocl->kernel_alloc_num < 1)
+        return OCL_BAD_PARAM;
+
+    if(ocl->kernel_alloc_num > MAX_KERNEL_NUM)
         return OCL_BAD_PARAM;
 
     int index = ocl->kernel_alloc_num - 1;
