@@ -1,5 +1,5 @@
 project('imx-opencl-converter', 'c',
-  version : '1.0',
+  version : '1.1',
   meson_version : '>= 0.48',
 )
 
@@ -22,7 +22,7 @@ imxopencl_cflags = []
 if cc.has_header('CL/cl_ext_viv.h')
   imxopencl_cflags += ['-DOCL_VENDOR_VIV', '-DCL_TARGET_OPENCL_VERSION=300']
 else
-  imxopencl_cflags += ['-DOCL_VENDOR_ARM', '-DCL_TARGET_OPENCL_VERSION=120']
+  imxopencl_cflags += ['-DOCL_VENDOR_ARM', '-DCL_TARGET_OPENCL_VERSION=1.1']
 endif
 
 ocl_converter_sources = [
@@ -88,6 +88,6 @@ install_data(sources: 'ghdr/imx_opencl_converter.h', install_dir : get_option('i
 pkgconf.generate(
   name: 'imx-opencl-converter',
   description: 'NXP i.MX Opencl converter',
-  version: '1.0.0',
+  version: '1.1.0',
   extra_cflags: ['-I${includedir}']
 )
