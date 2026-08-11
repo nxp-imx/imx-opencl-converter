@@ -22,7 +22,7 @@ imxopencl_cflags = []
 if cc.has_header('CL/cl_ext_viv.h')
   imxopencl_cflags += ['-DOCL_VENDOR_VIV', '-DCL_TARGET_OPENCL_VERSION=300']
 else
-  imxopencl_cflags += ['-DOCL_VENDOR_ARM', '-DCL_TARGET_OPENCL_VERSION=1.1']
+  imxopencl_cflags += ['-DOCL_VENDOR_ARM', '-DCL_TARGET_OPENCL_VERSION=120']
 endif
 
 ocl_converter_sources = [
