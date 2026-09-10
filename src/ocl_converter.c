@@ -580,7 +580,7 @@ static OCL_RESULT PrepareKernelParam(OCL_FORMAT * in_fmt, OCL_FORMAT * out_fmt, 
             break;
         }
         default:
-            AMSG("kernel index not supported \n");
+            AMSG("kernel index not supported\n");
             return OCL_BAD_PARAM;
     }
 
@@ -636,7 +636,7 @@ static OCL_RESULT CalculateBufSize(OCLInstance * ins, bool input, OCL_FORMAT * f
         for (i = 0; i < plane_num; i++){
             int len = GetPlaneSize(fmt, i);
             ins->in_plane_size[i] = len;
-            AMSG("CalculateBufSize in_plane_size[%d]=%d \n", i, len);
+            AMSG("CalculateBufSize in_plane_size[%d]=%d\n", i, len);
         }
     }else{
         plane_num = GetPlaneCount(fmt->format);
@@ -644,7 +644,7 @@ static OCL_RESULT CalculateBufSize(OCLInstance * ins, bool input, OCL_FORMAT * f
         for (i = 0; i < plane_num; i++){
             int len = GetPlaneSize(fmt, i);
             ins->out_plane_size[i] = len;
-            AMSG("CalculateBufSize out_plane_size[%d]=%d \n", i, len);
+            AMSG("CalculateBufSize out_plane_size[%d]=%d\n", i, len);
         }
     }
 
@@ -667,7 +667,7 @@ static OCL_RESULT CheckBufferSize(OCLInstance * ins, bool input, OCL_BUFFER* buf
 
         for(i = 0; i < buf->plane_num; i++){
             if(buf->planes[i].size < ins->in_plane_size[i]){
-                AMSG("CheckBufferSize input error, i=%d buf->planes[i].size=%d,in=%d \n",
+                AMSG("CheckBufferSize input error, i=%d buf->planes[i].size=%d,in=%d\n",
                     i, buf->planes[i].size, ins->in_plane_size[i]);
                 return OCL_BAD_PARAM;
             }
@@ -679,7 +679,7 @@ static OCL_RESULT CheckBufferSize(OCLInstance * ins, bool input, OCL_BUFFER* buf
 
         for(i = 0; i < buf->plane_num; i++){
             if(buf->planes[i].size < ins->out_plane_size[i]){
-                AMSG("CheckBufferSize output error, i=%d buf->planes[i].size=%d,in=%d \n",
+                AMSG("CheckBufferSize output error, i=%d buf->planes[i].size=%d,in=%d\n",
                     i, buf->planes[i].size, ins->out_plane_size[i]);
                 return OCL_BAD_PARAM;
             }
@@ -747,7 +747,7 @@ OCL_RESULT OCL_Open(OCL_OPEN_FLAG flag, OCL_HANDLE * handle){
     }else
         *handle = (OCL_HANDLE *)ins;
 
-    AMSG("ProcessInternalOpen ret=%d \n",ret);
+    AMSG("ProcessInternalOpen ret=%d\n",ret);
     return ret;
 }
 OCL_RESULT OCL_Close(OCL_HANDLE handle){
@@ -765,7 +765,7 @@ OCL_RESULT OCL_Close(OCL_HANDLE handle){
 
     free(ins);
 
-    AMSG("OCL_Close \n");
+    AMSG("OCL_Close\n");
     return OCL_SUCCESS;
 }
 OCL_RESULT OCL_HandleWarpParam(OCL_WARP_PARAM *warp_param, OCL_FORMAT* src_fmt, OCL_FORMAT* dst_fmt,
@@ -792,7 +792,7 @@ OCL_RESULT OCL_HandleWarpParam(OCL_WARP_PARAM *warp_param, OCL_FORMAT* src_fmt, 
     /* Check the input frame parameters which should not exceed the warp map */
     if ((src_fmt->right - src_fmt->left) > warp_param->width
         || (src_fmt->bottom - src_fmt->top) > warp_param->height) {
-        AMSG("warp: paramters check error, input frame (%d,%d-%d,%d), warp parameter: width:%d,heigh:%d",
+        AMSG("warp: paramters check error, input frame (%d,%d-%d,%d), warp parameter: width:%d,heigh:%d\n",
             src_fmt->left, src_fmt->top,
             src_fmt->right, src_fmt->bottom,
             warp_param->width, warp_param->height);
@@ -854,14 +854,14 @@ OCL_RESULT OCL_SetParam(OCL_HANDLE handle, OCL_PARAM_INDEX index, void * param){
     OCL_RESULT ret = OCL_SUCCESS;
 
     if(!handle || !param){
-        AMSG("OCL_SetParam fail handle=%p", handle);
+        AMSG("OCL_SetParam fail handle=%p\n", handle);
         return OCL_BAD_PARAM;
     }
 
     ins = (OCLInstance *)handle;
 
     if(!ins->ocl){
-        AMSG("OCL_SetParam fail ocl is NULL");
+        AMSG("OCL_SetParam fail ocl is NULL\n");
         return OCL_BAD_PARAM;
     }
 
@@ -891,7 +891,7 @@ OCL_RESULT OCL_SetParam(OCL_HANDLE handle, OCL_PARAM_INDEX index, void * param){
 
             if(!isFormatSupported(false, fmt->format)){
                 ret = OCL_INVALID_OPS;
-                AMSG("OCL_SetParam isFormatSupported FALSE");
+                AMSG("OCL_SetParam isFormatSupported FALSE\n");
                 break;
             }
 
@@ -914,7 +914,7 @@ OCL_RESULT OCL_SetParam(OCL_HANDLE handle, OCL_PARAM_INDEX index, void * param){
                     ret = OCL_HandleWarpParam (&ins->warp_param, in_fmt, out_fmt,
                         &ins->ocl->param, &ocl_param, &kernel_index);
                     if (ret != OCL_SUCCESS) {
-                        AMSG("OCL_HandleWarpParam ret=%d", ret);
+                        AMSG("OCL_HandleWarpParam ret=%d\n", ret);
                         break;
                     }
                 }
@@ -926,12 +926,12 @@ OCL_RESULT OCL_SetParam(OCL_HANDLE handle, OCL_PARAM_INDEX index, void * param){
 
                 if(kernel_index < 0 || kernel_index >= TEST_INDEX){
                     ret = OCL_INVALID_OPS;
-                    AMSG("OCL_SetParam kernel_index not found");
+                    AMSG("OCL_SetParam kernel_index not found\n");
                     break;
                 }
 
                 ocl_param.kernel_index = kernel_index;
-                AMSG("PrepareKernelParam BEGIN kernel_index=%d \n", kernel_index);
+                AMSG("PrepareKernelParam BEGIN kernel_index=%d\n", kernel_index);
 
                 ret = PrepareKernelParam(&ins->in_fmt, &ins->out_fmt, &ocl_param);
                 if(ret){
@@ -1087,7 +1087,7 @@ OCL_RESULT OCL_GetParam(OCL_HANDLE handle, OCL_PARAM_INDEX index, void * param){
         case OCL_PARAM_INDEX_RUN_TIME:{
             OCL_RUN_TIME * out = (OCL_RUN_TIME *)param;
             ret = GetRunTime(ins->ocl, &out->run_time, &out->kernel_time);
-            AMSG("GetRunTime run=%d,kernel=%d \n", out->run_time, out->kernel_time);
+            AMSG("GetRunTime run=%d,kernel=%d\n", out->run_time, out->kernel_time);
             break;
         }
         case OCL_PARAM_INDEX_FORMAT_PLANE_INFO:{
@@ -1137,7 +1137,7 @@ OCL_RESULT OCL_Convert(OCL_HANDLE handle, OCL_BUFFER * in_buf, OCL_BUFFER * out_
 
     }while(0);
 
-    AMSG("OCL_Convert ret=%d",ret);
+    AMSG("OCL_Convert ret=%d\n",ret);
     return ret;
 }
 

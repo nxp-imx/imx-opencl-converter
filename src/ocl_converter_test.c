@@ -147,9 +147,9 @@ static const test_param test_param_table[]={
     {"1080p_nv12_bt601_limited.yuv",            "94.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0},
     {"1080p_yuyv_bt709_limited.yuv",            "95.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 3, 0},//bt709 limited
     {"1080p_rgbx_32.raw",                       "96.yuv", OCL_FORMAT_RGBX8888, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 0},//bt601 limited
-    {"1080p_nv12_bt601_limited.yuv",            "97.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0},
-    {"1080p_yuyv_bt709_limited.yuv",            "98.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 3, 0},//bt709 limited
-    {"1080p_rgbx_32.raw",                       "99.yuv", OCL_FORMAT_RGBX8888, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0},//bt601 limited
+    {"1080p_nv12_bt601_limited.yuv",            "97.yuv", OCL_FORMAT_NV12, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0},
+    {"1080p_yuyv_bt709_limited.yuv",            "98.yuv", OCL_FORMAT_YUYV, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 3, 0},//bt709 limited
+    {"1080p_rgbx_32.raw",                       "99.yuv", OCL_FORMAT_RGBX8888, OCL_FORMAT_RGBP888, 1920, 1080, 1920, 1080, 0, 0, DST_S_YUV_WIDTH, DST_S_YUV_HEIGHT, 0, 0, 0},//bt601 limited
     {"1080p_bgra_32.raw",                       "100.yuv", OCL_FORMAT_BGRA8888, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0},
     {"1080p_bgrx_32.raw",                       "101.yuv", OCL_FORMAT_BGRX8888, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0},
     {"1080p_gbrx_32.raw",                       "102.yuv", OCL_FORMAT_GBRX8888, OCL_FORMAT_RGB888, 1920, 1080, 1920, 1080, 0, 0, DST_S_RGB_WIDTH, DST_S_RGB_HEIGHT, 0, 0, 0},
@@ -290,7 +290,9 @@ const char *g_ref_folder = "/sdcard/opencl_test_ref/";
 #else
 const char *g_input_folder = "/tmp/opencl_test_in/";
 const char *g_output_folder = "/tmp/opencl_test_out/";
-const char *g_ref_folder = "/tmp/opencl_test_ref/";
+//many reference use lots of disk space on /tmp,
+//change to host folder and need user mount it
+const char *g_ref_folder = "/root/nfs/opencl_test_ref/";
 #define DMA_HEAP_NAME "/dev/dma_heap/linux,cma-uncached"
 #endif
 
@@ -1067,12 +1069,7 @@ static int compare_with_ref(void){
         }
     }
 
-    //make sure the reference file has no extra trailing data.
-    if(fgetc(pref) != EOF){
-        printf("compare_with_ref: ref file %s longer than output\n", g_ref_name);
-        fclose(pref);
-        return 1;
-    }
+    //do not check EOF as 8qxp and 95 has different alignment and plane sizes are not identical.
 
     fclose(pref);
 

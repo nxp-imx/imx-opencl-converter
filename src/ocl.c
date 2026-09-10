@@ -34,7 +34,7 @@ static OCL_RESULT CreateContext(ImxOcl* ocl){
 
     ret = clGetPlatformIDs(1, &firstPlatformId, &numPlatforms);
     if(ret != CL_SUCCESS || numPlatforms <= 0){
-        AMSG("clGetPlatformIDs failed \n");
+        AMSG("clGetPlatformIDs failed\n");
         return OCL_INVALID_OPS;
     }
 
@@ -51,7 +51,7 @@ static OCL_RESULT CreateContext(ImxOcl* ocl){
     if (ret == CL_SUCCESS){
         ocl->platform_id = firstPlatformId;
         ocl->context = context;
-        AMSG("CreateContext GPU success \n");
+        AMSG("CreateContext GPU success\n");
         return OCL_SUCCESS;
     }
 
@@ -62,11 +62,11 @@ static OCL_RESULT CreateContext(ImxOcl* ocl){
     if(ret == CL_SUCCESS){
         ocl->platform_id = firstPlatformId;
         ocl->context = context;
-        AMSG("CreateContext CPU success \n");
+        AMSG("CreateContext CPU success\n");
         return OCL_SUCCESS;
     }
 
-    AMSG("clCreateContextFromType failed \n");
+    AMSG("clCreateContextFromType failed\n");
     return OCL_FAIL;
 }
 
@@ -87,13 +87,13 @@ static OCL_RESULT CreateCommandQueue(ImxOcl* ocl){
         &deviceBufferSize);
 
     if(ret != CL_SUCCESS){
-        AMSG("clGetContextInfo failed \n");
+        AMSG("clGetContextInfo failed\n");
         return OCL_INVALID_OPS;
     }
 
     if(deviceBufferSize == 0)
     {
-        AMSG("No devices available. \n");
+        AMSG("No devices available.\n");
         return OCL_INVALID_OPS;
     }
     
@@ -101,14 +101,14 @@ static OCL_RESULT CreateCommandQueue(ImxOcl* ocl){
     devices = (cl_device_id *)malloc(deviceBufferSize);
     if(devices == NULL)
     {
-        AMSG("No devices available. \n");
+        AMSG("No devices available.\n");
         return OCL_NO_MEMORY;
     }
 
     ret = clGetContextInfo(context, CL_CONTEXT_DEVICES, deviceBufferSize, devices, NULL);
     if(ret != CL_SUCCESS){
         free(devices);
-        AMSG("clGetContextInfo failed \n");
+        AMSG("clGetContextInfo failed\n");
         return OCL_INVALID_OPS;
     }
 
@@ -124,7 +124,7 @@ static OCL_RESULT CreateCommandQueue(ImxOcl* ocl){
 #endif
     if(commandQueue == NULL){
         free(devices);
-        AMSG("clCreateCommandQueueWithProperties failed \n");
+        AMSG("clCreateCommandQueueWithProperties failed\n");
         return OCL_INVALID_OPS;
     }
     ocl->device = devices[0];
@@ -154,7 +154,7 @@ static OCL_RESULT Read(ImxOcl* ocl, const char* file_name, const char* file2_nam
         file = fopen(file_name, "rb");
 
         if(!file){
-            AMSG("Read file_name %s, %s", file_name, strerror(errno));
+            AMSG("Read file_name %s, %s\n", file_name, strerror(errno));
             ret = OCL_INVALID_OPS;
             break;
         }
@@ -177,7 +177,7 @@ static OCL_RESULT Read(ImxOcl* ocl, const char* file_name, const char* file2_nam
         if(file2_name){
             file2 = fopen(file2_name, "rb");
             if(!file2){
-                AMSG("Read file2_name %s, %s", file2_name, strerror(errno));
+                AMSG("Read file2_name %s, %s\n", file2_name, strerror(errno));
                 ret = OCL_INVALID_OPS;
                 break;
             }
@@ -238,11 +238,11 @@ static OCL_RESULT Read(ImxOcl* ocl, const char* file_name, const char* file2_nam
         *len = 0;
     }else{
         *out = src;
-        *len = size;
+        *len = (int)(size + size2);
     }
 
     (void)pthread_mutex_unlock(&ocl->mutex);
-    AMSG("Read file_name=%s ret=%d \n",file_name, ret);
+    AMSG("Read file_name=%s ret=%d\n",file_name, ret);
     return ret;
 }
 
@@ -302,7 +302,7 @@ __attribute__ ((unused)) static OCL_RESULT CreateProgram(ImxOcl* ocl, const char
         cl_ret = clGetProgramBuildInfo(program, ocl->device, CL_PROGRAM_BUILD_LOG,
             0, NULL, &log_size);
 
-        AMSG("Load Failed error=%d log_size=%u \n  ", cl_ret, (uint)log_size);
+        AMSG("Load Failed error=%d log_size=%u\n  ", cl_ret, (uint)log_size);
         if(log_size == 0 || log_size > MAX_FILE_SIZE){
             return OCL_INVALID_OPS;
         }
@@ -314,7 +314,7 @@ __attribute__ ((unused)) static OCL_RESULT CreateProgram(ImxOcl* ocl, const char
             log_size, build_log, NULL);
         build_log[log_size] = '\0';
 
-        AMSG("Load Failed error=%d \n %s \n  ", cl_ret, build_log);
+        AMSG("Load Failed error=%d\n %s\n  ", cl_ret, build_log);
         if(build_log)
             free(build_log);
         clReleaseProgram(program);
@@ -334,21 +334,29 @@ __attribute__ ((unused)) static OCL_RESULT CreateProgram(ImxOcl* ocl, const char
                                   sizeof(size_t),
                                   &build_binary_size,
                                   NULL);
-        if(cl_ret != CL_SUCCESS || build_binary_size == 0)
+        if(cl_ret != CL_SUCCESS || build_binary_size == 0){
+            clReleaseProgram(program);
             return OCL_INVALID_OPS;
+        }
 
         build_binary = (char*)malloc(build_binary_size);
-        if(!build_binary)
+        if(!build_binary){
+            clReleaseProgram(program);
             return OCL_NO_MEMORY;
+        }
 
+        // CL_PROGRAM_BINARIES expects an array of unsigned char* (one entry
+        // per device). With a single device the param value is one pointer, so
+        // pass sizeof(build_binary) for the array size, not the binary size.
         cl_ret = clGetProgramInfo(program,
                                   CL_PROGRAM_BINARIES,
-                                  build_binary_size,
+                                  sizeof(build_binary),
                                   &build_binary,
                                   &returned_binary_size);
 
         if(cl_ret != CL_SUCCESS){
             free(build_binary);
+            clReleaseProgram(program);
             return OCL_INVALID_OPS;
         }
 
@@ -357,17 +365,17 @@ __attribute__ ((unused)) static OCL_RESULT CreateProgram(ImxOcl* ocl, const char
         if(fd >= 0){
             ssize_t ret = write(fd, build_binary, build_binary_size);
             if(ret < 0){
-                AMSG("write binary=%s failed write ret=%zd \n",binName, ret);
+                AMSG("write binary=%s failed write ret=%zd\n",binName, ret);
             }
             close(fd);
         }else
-            AMSG("fwrite binary=%s failed \n",binName);
+            AMSG("fwrite binary=%s failed\n",binName);
         umask(mask);
         free(build_binary);
     }
 #endif
     ocl->program = program;
-    AMSG("CreateProgram success \n");
+    AMSG("CreateProgram success\n");
 
     return OCL_SUCCESS;
 }
@@ -380,7 +388,7 @@ OCL_RESULT CreateProgramForOneKernel(ImxOcl* ocl, char * kernel){
 
     if(ocl == NULL || kernel == NULL)
         return OCL_BAD_PARAM;
-    AMSG("CreateProgramForOneKernel begin \n");
+    AMSG("CreateProgramForOneKernel begin\n");
     program = clCreateProgramWithSource(ocl->context, 1, (const char**)&kernel, NULL, &cl_ret);
 
     if(cl_ret != CL_SUCCESS)
@@ -398,7 +406,7 @@ OCL_RESULT CreateProgramForOneKernel(ImxOcl* ocl, char * kernel){
         cl_ret = clGetProgramBuildInfo(program, ocl->device, CL_PROGRAM_BUILD_LOG,
             0, NULL, &log_size);
 
-        AMSG("Load Failed error=%d log_size=%u \n  ", cl_ret, (uint)log_size);
+        AMSG("Load Failed error=%d log_size=%u\n  ", cl_ret, (uint)log_size);
         if(log_size == 0 || log_size > MAX_FILE_SIZE){
             return OCL_INVALID_OPS;
         }
@@ -410,7 +418,7 @@ OCL_RESULT CreateProgramForOneKernel(ImxOcl* ocl, char * kernel){
             log_size, build_log, NULL);
         build_log[log_size] = '\0';
 
-        AMSG("Load Failed error=%d \n %s \n  ", cl_ret, build_log);
+        AMSG("Load Failed error=%d\n %s\n  ", cl_ret, build_log);
         if(build_log)
             free(build_log);
         clReleaseProgram(program);
@@ -418,7 +426,7 @@ OCL_RESULT CreateProgramForOneKernel(ImxOcl* ocl, char * kernel){
     }
 
     ocl->program = program;
-    AMSG("CreateProgramForOneKernel success \n");
+    AMSG("CreateProgramForOneKernel success\n");
 
     return OCL_SUCCESS;
 }
@@ -431,7 +439,7 @@ static OCL_RESULT ReleaseKernel(ImxOcl* ocl){
     if(!ocl->kernel)
         return OCL_SUCCESS;
 
-    AMSG("ReleaseKernel kernel_num=%d \n", ocl->kernel_num);
+    AMSG("ReleaseKernel kernel_num=%d\n", ocl->kernel_num);
     for(int i = 0; i < ocl->kernel_num; i++) {
         if (ocl->kernel[i] != NULL)
             clReleaseKernel(ocl->kernel[i]);
@@ -511,7 +519,7 @@ OCL_RESULT CreateDynamicKernel(ImxOcl* ocl, const char * name){
     if(ocl->kernel_num < ocl->kernel_alloc_num)
         ocl->kernel_num++;
 
-    AMSG("CreateDynamicKernel success kernel_num=%d \n", ocl->kernel_num);
+    AMSG("CreateDynamicKernel success kernel_num=%d\n", ocl->kernel_num);
     return OCL_SUCCESS;
 }
 static cl_mem_flags GetMemFlags(OCL_PORT port, OCL_MEMORY_TYPE type){
@@ -592,8 +600,10 @@ static OCL_RESULT CreateMemObjects(ImxOcl* ocl, OCL_PORT port, OCL_BUFFER* buf){
         else if(buf->mem_type == OCL_MEM_TYPE_DEVICE) {
             const cl_import_properties_arm import_properties[3] = {CL_IMPORT_TYPE_ARM, CL_IMPORT_TYPE_DMA_BUF_ARM, 0};
 
-            if(!ocl->ImportMemoryARM)
-                break;
+            if(!ocl->ImportMemoryARM){
+                AMSG("CreateMemObjects: ImportMemoryARM unavailable\n");
+                return OCL_INVALID_OPS;
+            }
 
             if(one_fd){
                 if(i == 0){
@@ -661,7 +671,7 @@ static OCL_RESULT CreateMemObjects(ImxOcl* ocl, OCL_PORT port, OCL_BUFFER* buf){
         }
 
         ocl->memObject[port][i] = memObject;
-        //AMSG("port %d, i=%d, obj=%llx \n",port, i, (long long)memObject);
+        //AMSG("port %d, i=%d, obj=%llx\n",port, i, (long long)memObject);
     }
 
     return OCL_SUCCESS;
@@ -711,7 +721,7 @@ static OCL_RESULT ReadMemObjects(ImxOcl *ocl, OCL_BUFFER* out_buf){
     for(int i = 0; i < OCL_MAX_PLANE_NUM ; i++){
         buf = (unsigned char *)out_buf->planes[i].vaddr;
         len = out_buf->planes[i].size;
-        AMSG("ReadMemObjects ptr=%p,size=%d \n",buf, len);
+        AMSG("ReadMemObjects ptr=%p,size=%d\n",buf, len);
 
         if(buf == NULL || len == 0)
             continue;
@@ -1072,13 +1082,13 @@ __attribute__ ((unused)) static OCL_RESULT QueryImageFormats(ImxOcl* ocl){
     ret = clGetDeviceInfo(ocl->device, CL_DEVICE_IMAGE_BASE_ADDRESS_ALIGNMENT_KHR,
                                   sizeof(base_address_alignment_2d),
                                   &base_address_alignment_2d, NULL);
-    AMSG("CL_DEVICE_IMAGE_BASE_ADDRESS_ALIGNMENT base_address_alignment_2d=%d \n",base_address_alignment_2d);
+    AMSG("CL_DEVICE_IMAGE_BASE_ADDRESS_ALIGNMENT base_address_alignment_2d=%d\n",base_address_alignment_2d);
 
     cl_uint row_pitch_alignment_2d = 0;
     ret |= clGetDeviceInfo(ocl->device, CL_DEVICE_IMAGE_PITCH_ALIGNMENT_KHR,
                                   sizeof(row_pitch_alignment_2d),
                                   &row_pitch_alignment_2d, NULL);
-    AMSG("CL_DEVICE_IMAGE_PITCH_ALIGNMENT row_pitch_alignment_2d=%d \n",row_pitch_alignment_2d);
+    AMSG("CL_DEVICE_IMAGE_PITCH_ALIGNMENT row_pitch_alignment_2d=%d\n",row_pitch_alignment_2d);
     if(ret)
         return OCL_INVALID_OPS;
     return OCL_SUCCESS;
@@ -1159,7 +1169,7 @@ static OCL_RESULT ReleaseWarpMemObjects(ImxOcl* ocl){
         if(memObject != NULL){
             clReleaseMemObject(memObject);
             ocl->memObject[OCL_PORT_TYPE_WARP][i] = NULL;
-            AMSG("ReleaseWarpMemObjects \n");
+            AMSG("ReleaseWarpMemObjects\n");
         }
     }
     return OCL_SUCCESS;
@@ -1339,7 +1349,7 @@ OCL_RESULT OpenCLConvert(ImxOcl* ocl, OCL_BUFFER* in_buf, OCL_BUFFER* out_buf){
 
     if(ocl->memObject[OCL_PORT_TYPE_INPUT][0] == NULL ||
         ocl->memObject[OCL_PORT_TYPE_OUTPUT][0] == NULL ){
-        AMSG("RunOpenCL memory error \n");
+        AMSG("RunOpenCL memory error\n");
         return OCL_BAD_PARAM;
     }
 
@@ -1472,7 +1482,8 @@ OCL_RESULT OpenCLConvert(ImxOcl* ocl, OCL_BUFFER* in_buf, OCL_BUFFER* out_buf){
                 errNum |= clSetKernelArg(kernel, arg_index ++,
                     sizeof(cl_mem), &ocl->memObject[OCL_PORT_TYPE_WARP][0]);
             } else {
-                AMSG("No warp mem object \n");
+                pthread_mutex_unlock(&ocl->mutex);
+                AMSG("No warp mem object\n");
                 return OCL_INVALID_OPS;
             }
 
@@ -1487,7 +1498,7 @@ OCL_RESULT OpenCLConvert(ImxOcl* ocl, OCL_BUFFER* in_buf, OCL_BUFFER* out_buf){
 
     if (errNum != CL_SUCCESS) {
         pthread_mutex_unlock(&ocl->mutex);
-        AMSG("OpenCLProcessProcess clSetKernelArg error \n");
+        AMSG("OpenCLProcessProcess clSetKernelArg error\n");
         return OCL_INVALID_OPS;
     }
 
@@ -1497,10 +1508,10 @@ OCL_RESULT OpenCLConvert(ImxOcl* ocl, OCL_BUFFER* in_buf, OCL_BUFFER* out_buf){
     errNum = clEnqueueNDRangeKernel(ocl->commandQueue, kernel,
                                 2, NULL, globalWorkSize, set_local ? localWorkSize: NULL,
                                 0, NULL, &out_event);
-    AMSG("OpenCLProcessProcess clEnqueueNDRangeKernel errNum %d \n", errNum);
+    AMSG("OpenCLProcessProcess clEnqueueNDRangeKernel errNum %d\n", errNum);
     if (errNum != CL_SUCCESS) {
         pthread_mutex_unlock(&ocl->mutex);
-        AMSG("OpenCLProcessProcess clEnqueueNDRangeKernel err %d \n", errNum);
+        AMSG("OpenCLProcessProcess clEnqueueNDRangeKernel err %d\n", errNum);
         ReleaseMemObjects(ocl);
         return OCL_INVALID_OPS;
     }
@@ -1508,7 +1519,7 @@ OCL_RESULT OpenCLConvert(ImxOcl* ocl, OCL_BUFFER* in_buf, OCL_BUFFER* out_buf){
     errNum = clWaitForEvents(1, &out_event);
     if(errNum != CL_SUCCESS){
         pthread_mutex_unlock(&ocl->mutex);
-        AMSG("OpenCLProcessProcess clWaitForEvents err %d \n", errNum);
+        AMSG("OpenCLProcessProcess clWaitForEvents err %d\n", errNum);
         ReleaseMemObjects(ocl);
         return OCL_INVALID_OPS;
     }

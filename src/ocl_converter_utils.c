@@ -111,7 +111,7 @@ int GetPlaneSize(OCL_FORMAT * fmt, int plane){
     if(!fmt)
         return 0;
     
-    if(plane > GetPlaneCount(fmt->format)){
+    if(plane < 0 || plane >= GetPlaneCount(fmt->format)){
         return 0;
     }
 

@@ -102,6 +102,7 @@ OCL_RESULT AddGetSrcCoordinateFunc(ImxOclKernelInfo* info, char * out);
 
 OCL_RESULT AddWorkgroupIndex(ImxOclKernelInfo* info, char * out);
 OCL_RESULT UpdateIndexCrop(char * out);
+bool HasInvisibleRegion(const ImxOclKernelInfo* info);
 OCL_RESULT AddInvisiblePixel(ImxOclKernelInfo* info, char * out);
 OCL_RESULT AddOclMethod(ImxOclKernelInfo* info, char * out);
 

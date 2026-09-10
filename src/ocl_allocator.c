@@ -38,7 +38,7 @@ OCL_RESULT OCL_Allocator_Open (void **handle, OCL_ALLOCATOR_TYPE type)
         ocl_allocator = (OCL_ALLOCATOR *)calloc(1, sizeof(OCL_ALLOCATOR));
         if (!ocl_allocator) {
             *handle = (void *)0x0;
-            AMSG ("Could not allocate OCL_ALLOCATOR");
+            AMSG ("Could not allocate OCL_ALLOCATOR\n");
             return OCL_NO_MEMORY;
         }
         ocl_allocator->allocator_if = ocl_dmabuf_allocator_if_get_instance();
@@ -46,7 +46,7 @@ OCL_RESULT OCL_Allocator_Open (void **handle, OCL_ALLOCATOR_TYPE type)
         if (ocl_allocator->dev_fd < 0) {
             free (ocl_allocator);
             *handle = (void *)0x0;
-            AMSG ("Could not open dmabufheaps driver");
+            AMSG ("Could not open dmabufheaps driver\n");
             return OCL_FAIL;
         }
 

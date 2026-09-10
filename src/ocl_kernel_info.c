@@ -322,12 +322,12 @@ OCL_RESULT PrepareKernelInfo(ImxOclKernelInfo* info){
 
     if(!info->header_struct || !info->header || !info->func || !info->body || !info->all){
         ReleaseKernelInfo(info);
-        AMSG("PrepareKernelInfo OCL_NO_MEMORY \n");
+        AMSG("PrepareKernelInfo OCL_NO_MEMORY\n");
         return OCL_NO_MEMORY;
     }
     
     info->kernel_index = -1;
-    AMSG("PrepareKernelInfo SUCCESS \n");
+    AMSG("PrepareKernelInfo SUCCESS\n");
     return OCL_SUCCESS;
 }
 OCL_RESULT ReleaseKernelInfo(ImxOclKernelInfo* info){
@@ -395,12 +395,12 @@ OCL_RESULT AddBufferInfoMacro(ImxOclKernelInfo* info, char * out){
          info->dst_info.top, info->dst_info.bottom,
          info->dst_info.stride, info->padding_value);
     if(written < 0 || written >= MAX_STRUCT){
-        AMSG("AddBufferInfoMacro snprintf failed or truncated");
+        AMSG("AddBufferInfoMacro snprintf failed or truncated\n");
         return OCL_FAIL;
     }
 
     memcpy(out, tmp_struct, MAX_STRUCT);
-    AMSG("AddBufferInfoMacro success");
+    AMSG("AddBufferInfoMacro success\n");
     return OCL_SUCCESS;
 }
 static const char get_x[] = {
@@ -465,7 +465,7 @@ OCL_RESULT UpdateIndexCrop(char * out){
     strcat(out, dst_x_update_crop);
     strcat(out, dst_y_update_crop);
 
-    AMSG("UpdateIndexCrop success");
+    AMSG("UpdateIndexCrop success\n");
     return OCL_SUCCESS;
 }
 static const char yuyv_to_yuyv_scale2_func[] = {
@@ -541,7 +541,7 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
     int in_plane_num = GetPlaneCount(info->in_fmt);
     int out_plane_num = GetPlaneCount(info->out_fmt);
 
-    AMSG("GenerateKernelInfo index=%d \n", index);
+    AMSG("GenerateKernelInfo index=%d\n", index);
     switch(index){
         case NV12TILE_TO_NV12_INDEX:
         case YUYV_COPY_INDEX:
@@ -882,7 +882,7 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
             if(info->scale2){
                 ret = AddGetSrcCoordinateFunc(info, info->header);
                 if (OCL_SUCCESS != ret){
-                    AMSG("AddGetSrcCoordinateFunc fail ret=%d \n", ret);
+                    AMSG("AddGetSrcCoordinateFunc fail ret=%d\n", ret);
                     return ret;
                 }
             }
@@ -897,29 +897,29 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
             if(info->scale2){
                 ret = SetupGetScaleDataFunc(info->range_color, info->yuv_to_rgb, info->rgb_to_yuv, info->header);
                 if(OCL_SUCCESS != ret){
-                    AMSG("SetupGetScaleDataFunc fail ret=%d \n", ret);
+                    AMSG("SetupGetScaleDataFunc fail ret=%d\n", ret);
                     return ret;
                 }
             }
 
             ret = SetupKernelFunc(in_plane_num, out_plane_num, info->func);
             if(OCL_SUCCESS != ret){
-                AMSG("SetupKernelFunc fail ret=%d \n", ret);
+                AMSG("SetupKernelFunc fail ret=%d\n", ret);
                 return ret;
             }
 
             ret = AddWorkgroupIndex(info, info->body);
             if(OCL_SUCCESS != ret){
-                AMSG("AddWorkgroupIndex fail ret=%d \n", ret);
+                AMSG("AddWorkgroupIndex fail ret=%d\n", ret);
                 return ret;
             }
 
             ret = AddInvisiblePixel(info, info->body);
             if(OCL_SUCCESS != ret){
-                AMSG("AddInvisiblePixel fail ret=%d \n", ret);
+                AMSG("AddInvisiblePixel fail ret=%d\n", ret);
                 return ret;
             }
-            
+
             strcat(info->body, call_get_src_coordinate2_func);
 
             //scale adjacent 4 coordinates
@@ -1028,9 +1028,9 @@ OCL_RESULT GenerateKernelInfo(int index, ImxOclKernelInfo* info){
     //strcat(info->all, DEBUG_STR);
     strcat(info->all, func_end);
     info->kernel_index = index;
-    AMSG("GenerateKernelInfo SUCCESS \n");
+    AMSG("GenerateKernelInfo SUCCESS\n");
 #ifdef DUMP_KERNEL
-    AMSG("%s \n", info->all);
+    AMSG("%s\n", info->all);
 #endif
     return OCL_SUCCESS;
 }
@@ -1076,7 +1076,7 @@ OCL_RESULT SetupKernelFunc(int in_plane_num, int out_plane_num, char * out){
         strcat(out, kernel_param_out_plane3);
 
     strcat(out, kernel_param_end);
-    AMSG("SetupKernelFunc success");
+    AMSG("SetupKernelFunc success\n");
     return OCL_SUCCESS;
 }
 static const char yuv_to_rgb_matrix_0[] = {
@@ -1407,15 +1407,20 @@ static const char add_invisible_pixel_func_end[] = {
     "return;\n"
     "}\n"
 };
+
+bool HasInvisibleRegion(const ImxOclKernelInfo* info){
+    return (info->dst_info.left   > 0) ||
+           (info->dst_info.top    > 0) ||
+           (info->dst_info.right  < info->dst_info.width) ||
+           (info->dst_info.bottom < info->dst_info.height);
+}
 OCL_RESULT AddInvisiblePixel(ImxOclKernelInfo* info, char * out){
     if(!info || !out)
         return OCL_BAD_PARAM;
-    
-    #if 0
-    if(info->out_fmt != OCL_FORMAT_NV12 && info->out_fmt != OCL_FORMAT_NV16
-        && info->out_fmt != OCL_FORMAT_YUYV)
-        return OCL_INVALID_OPS;
-    #endif
+
+    if (!HasInvisibleRegion(info)) {
+        return OCL_SUCCESS;
+    }
 
     strcat(out, add_invisible_pixel_func_begin);
     strcat(out, add_invisible_pixel_func_index);
@@ -1446,6 +1451,7 @@ OCL_RESULT AddInvisiblePixel(ImxOclKernelInfo* info, char * out){
     }
 
     strcat(out, add_invisible_pixel_func_end);
+    AMSG("AddInvisiblePixel success HasInvisibleRegion\n");
     return OCL_SUCCESS;
 }
 
@@ -1749,7 +1755,7 @@ OCL_RESULT GetSrcDataIndex(OCL_PIXEL_FORMAT in_fmt, int in_plane_num, int cnt, b
                 strcat(out, get_src_idx_sbggr10_line2);
                 break;
             default:
-                AMSG("GetSrcDataIndex in_fmt=%d not supported", in_fmt);
+                AMSG("GetSrcDataIndex in_fmt=%d not supported\n", in_fmt);
                 return OCL_BAD_PARAM;
         }
     }
@@ -1871,12 +1877,12 @@ OCL_RESULT GetDstDataIndex(OCL_PIXEL_FORMAT out_fmt, int out_plane_num, int row,
                 }
                 break;
             default:
-                AMSG("GetDstDataIndex out_fmt %d not supported \n", out_fmt);
+                AMSG("GetDstDataIndex out_fmt %d not supported\n", out_fmt);
                 return OCL_BAD_PARAM;
         }
     }
 
-    AMSG("GetDstDataIndex SUCCESS \n");
+    AMSG("GetDstDataIndex SUCCESS\n");
     return OCL_SUCCESS;
 }
 OCL_RESULT GetDstDataIndexNoCrop(OCL_PIXEL_FORMAT out_fmt, int out_plane_num, int row, int out_bytes, char * out){
@@ -2749,7 +2755,7 @@ OCL_RESULT LoadSrcDataYUVMultiPlane(OCL_PIXEL_FORMAT in_fmt, OCL_PIXEL_FORMAT ou
                 strcat(out, load_src_yuv_data_nv61_uv_4);
                 break;
             default:
-                AMSG("LoadSrcDataYUVMultiPlane fmt=%d not supported, len=%d \n", in_fmt, len);
+                AMSG("LoadSrcDataYUVMultiPlane fmt=%d not supported, len=%d\n", in_fmt, len);
                 return OCL_BAD_PARAM;
         }
     }else if(len == 16){
@@ -2815,7 +2821,7 @@ OCL_RESULT LoadSrcDataYUVMultiPlane(OCL_PIXEL_FORMAT in_fmt, OCL_PIXEL_FORMAT ou
                 strcat(out, convert_u8_2_v8_2_to_u_v_16_2);
                 break;
             default:
-                AMSG("LoadSrcDataYUVMultiPlane fmt=%d not supported, len=%d \n", in_fmt, len);
+                AMSG("LoadSrcDataYUVMultiPlane fmt=%d not supported, len=%d\n", in_fmt, len);
                 return OCL_BAD_PARAM;
         }
     }
