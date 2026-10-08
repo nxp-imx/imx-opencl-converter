@@ -140,7 +140,12 @@ int GetPlaneSize(OCL_FORMAT * fmt, int plane){
             fmt->sliceheight = fmt->height;
     }
 
-    size = fmt->stride * fmt->sliceheight* bpp / 8;
+    {
+        int64_t size64 = (int64_t)fmt->stride * fmt->sliceheight * bpp / 8;
+        if (size64 <= 0 || size64 > MAX_BUFFER_SIZE)
+            return -1;
+        size = (int)size64;
+    }
 
     if(fmt->format == OCL_FORMAT_NV15_TILED || fmt->format == OCL_FORMAT_NV12_TILED){
         int hs = 7;
