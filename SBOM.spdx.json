@@ -2,23 +2,23 @@
   "SPDXID": "SPDXRef-DOCUMENT",
   "spdxVersion": "SPDX-2.3",
   "creationInfo": {
-    "created": "2026-02-10T06:53:42Z",
+    "created": "2026-11-15T12:40:12Z",
     "creators": [
       "Organization: NXP"
     ],
-    "licenseListVersion": "3.26"
+    "licenseListVersion": "3.28"
   },
-  "name": "imx-opencl-converter-0.12.0",
+  "name": "imx-opencl-converter-lf-6.18.54-2.2.0",
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://nxp.com/spdx/7875512e-45cf-4398-a70f-62a9b2aa39aa",
+  "documentNamespace": "https://nxp.com/spdx/827711cc-9404-4cc1-b6fd-257c52a46a5b",
   "packages": [
     {
-      "SPDXID": "SPDXRef-package-7875512e-45cf-4398-a70f-62a9b2aa39aa",
+      "SPDXID": "SPDXRef-package-827711cc-9404-4cc1-b6fd-257c52a46a5b",
       "name": "imx-opencl-converter",
-      "versionInfo": "0.12.0",
-      "licenseConcluded": "(BSD-3-Clause)",
-      "licenseDeclared": "(BSD-3-Clause)",
-      "downloadLocation": "https://www.nxp.com",
+      "versionInfo": "lf-6.18.54-2.2.0",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "downloadLocation": "https://github.com/nxp-imx/imx-opencl-converter -b lf-6.18.54-2.2.0",
       "originator": "Organization: NXP",
       "supplier": "NOASSERTION",
       "externalRefs": [],
@@ -29,7 +29,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-package-7875512e-45cf-4398-a70f-62a9b2aa39aa"
+      "relatedSpdxElement": "SPDXRef-package-827711cc-9404-4cc1-b6fd-257c52a46a5b"
     }
   ]
 }
